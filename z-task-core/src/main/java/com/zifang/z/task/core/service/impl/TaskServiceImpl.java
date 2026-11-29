@@ -1,6 +1,7 @@
 package com.zifang.z.task.core.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zifang.util.core.meta.ResultCode;
 import com.zifang.z.meta.api.annotation.BizMethod;
@@ -13,6 +14,7 @@ import com.zifang.z.task.core.domain.entity.ProjectMember;
 import com.zifang.z.task.core.domain.mapper.ProjectMapper;
 import com.zifang.z.task.core.domain.mapper.TaskAssigneeMapper;
 import com.zifang.z.task.core.domain.mapper.TaskMapper;
+import com.zifang.z.task.core.integration.approval.TaskApprovalGate;
 import com.zifang.z.task.core.service.ProjectMemberService;
 import com.zifang.z.task.core.service.TaskListService;
 import com.zifang.z.task.core.service.TaskService;
@@ -21,7 +23,10 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -51,6 +56,13 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
     /** 任务事件通知 (宿主实现, 缺省无实现 = 静默跳过) */
     @Autowired(required = false)
     private ObjectProvider<com.zifang.z.task.core.integration.notify.TaskNotifier> taskNotifier;
+
+    /** 发布审批闸门 (宿主实现, 缺省无实现 = RELEASE 不闸, 行为不变) */
+    @Autowired(required = false)
+    private ObjectProvider<TaskApprovalGate> approvalGate;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -408,11 +420,60 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
             throw new BusinessException(ResultCode.REQ_REJECT, "无权限流转该任务");
         }
         validatePhase(phase);
+        if (Task.PHASE_RELEASE.equals(phase) && !Task.PHASE_RELEASE.equals(task.getPhase())) {
+            applyReleaseGate(task, userId);
+        }
         task.setPhase(phase);
         task.setUpdatedAt(LocalDateTime.now());
         this.updateById(task);
         log.info("任务阶段流转成功: taskId={}, phase={}, operatorId={}", taskId, phase, userId);
         return task;
+    }
+
+    /**
+     * RELEASE 闸门：宿主装配了 {@link TaskApprovalGate} 时「先票后放行」。
+     * 无票 ⇒ 开票并拒绝本次流转（票+票号走 REQUIRES_NEW 先落库，外层回滚不影响）；
+     * PENDING ⇒ 拒绝并提示；APPROVED ⇒ 清票列放行；REJECTED ⇒ 视同无票重开一张。
+     */
+    private void applyReleaseGate(Task task, String userId) {
+        TaskApprovalGate gate = approvalGate != null ? approvalGate.getIfAvailable() : null;
+        if (gate == null || !gate.isAvailable()) {
+            return;
+        }
+        String existing = task.getReleaseTicketId();
+        if (existing != null && !existing.trim().isEmpty()) {
+            TaskApprovalGate.TicketVerdict verdict = gate.checkReleaseApproval(existing);
+            if (TaskApprovalGate.DECISION_APPROVED.equals(verdict.decision())) {
+                this.update(new LambdaUpdateWrapper<Task>()
+                        .eq(Task::getId, task.getId())
+                        .set(Task::getReleaseTicketId, null));
+                task.setReleaseTicketId(null);
+                log.info("发布审批通过, 放行 RELEASE: taskId={}, ticket={}", task.getId(), verdict.ticketCode());
+                return;
+            }
+            if (TaskApprovalGate.DECISION_PENDING.equals(verdict.decision())) {
+                throw new BusinessException(ResultCode.REQ_REJECT,
+                        "发布审批中（票 " + verdict.ticketCode() + "）：审批通过后再次流转即可进入 RELEASE");
+            }
+            log.info("发布审批被驳回, 重新开票: taskId={}, ticket={}", task.getId(), verdict.ticketCode());
+        }
+        TaskApprovalGate.TicketRef ref = newReleaseTicket(gate, task, userId);
+        throw new BusinessException(ResultCode.REQ_REJECT,
+                "进入 RELEASE 需发布审批（票 " + ref.ticketCode() + "）：审批通过后再次流转即可");
+    }
+
+    /** 开票+落票号必须先于本方法抛出的 REQ_REJECT 落库 ⇒ REQUIRES_NEW 独立提交。 */
+    private TaskApprovalGate.TicketRef newReleaseTicket(TaskApprovalGate gate, Task task, String userId) {
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        TaskApprovalGate.TicketRef ref = tx.execute(status ->
+                gate.requestReleaseApproval(task.getId(), task.getTitle(), task.getProductCode(), userId));
+        if (ref == null || ref.ticketId() == null || ref.ticketId().trim().isEmpty()) {
+            throw new BusinessException(ResultCode.REQ_REJECT, "发布审批开票失败, 请稍后重试");
+        }
+        task.setReleaseTicketId(ref.ticketId());
+        this.updateById(task);
+        return ref;
     }
 
     private void validatePhase(String phase) {

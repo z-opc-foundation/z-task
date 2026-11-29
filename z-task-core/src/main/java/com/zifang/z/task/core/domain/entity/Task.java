@@ -60,6 +60,13 @@ public class Task implements Serializable {
     private String phase;
 
     /**
+     * 发布审批票 UUID（ctc 审批引擎; 非空=RELEASE 待审/在审; 批准后清空放行）。
+     */
+    @TableField("release_ticket_id")
+    @BizField(name = "发布审批票ID", type = BizField.FieldType.STRING)
+    private String releaseTicketId;
+
+    /**
      * 主键ID
      */
     @TableId(type = IdType.AUTO)
@@ -180,6 +187,14 @@ public class Task implements Serializable {
 
     public void setPhase(String phase) {
         this.phase = phase;
+    }
+
+    public String getReleaseTicketId() {
+        return releaseTicketId;
+    }
+
+    public void setReleaseTicketId(String releaseTicketId) {
+        this.releaseTicketId = releaseTicketId;
     }
 
     public Long getId() {

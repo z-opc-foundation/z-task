@@ -33,3 +33,7 @@ ALTER TABLE `z_task_task`
     ADD INDEX `idx_parent_task_id` (`parent_task_id`);
 ALTER TABLE `z_task_task`
     ADD INDEX `idx_product_code` (`product_code`);
+
+-- 2026-11-29 RELEASE 发布审批闸门：任务挂 ctc 审批票 (先票后放行, 批准后清空)
+ALTER TABLE `z_task_task`
+    ADD COLUMN `release_ticket_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '发布审批票UUID (ctc审批; 非空=RELEASE待审; 批准后清空)';
