@@ -18,6 +18,7 @@ import com.zifang.z.task.core.service.TaskListService;
 import com.zifang.z.task.core.service.TaskService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +47,10 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
 
     @Autowired
     private TaskListService taskListService;
+
+    /** 任务事件通知 (宿主实现, 缺省无实现 = 静默跳过) */
+    @Autowired(required = false)
+    private ObjectProvider<com.zifang.z.task.core.integration.notify.TaskNotifier> taskNotifier;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -176,7 +181,11 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         }
 
         // 检查是否已经是执行者
-        TaskAssignee exist = taskAssigneeMapper.selectById(new TaskAssignee(taskId, userId));
+        // 复合键 (task_id, user_id) 无单一主键, MP selectById 不注册 → 用条件查询
+        TaskAssignee exist = taskAssigneeMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<TaskAssignee>()
+                        .eq(TaskAssignee::getTaskId, taskId)
+                        .eq(TaskAssignee::getUserId, userId));
         if (exist != null) {
             throw new BusinessException(ResultCode.PARAM_VALID_ERROR, "该用户已经是执行者");
         }
@@ -187,6 +196,7 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         assignee.setUserId(userId);
         taskAssigneeMapper.insert(assignee);
 
+        notifyAssigned(taskId, userId);
         log.info("添加任务执行者成功: taskId={}, userId={}, operatorId={}", taskId, userId, operatorId);
         return true;
     }
@@ -436,6 +446,33 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         this.removeById(taskId);
         log.info("删除任务成功: taskId={}, operatorId={}", taskId, userId);
         return true;
+    }
+
+    /**
+     * 分派通知 (SPI): 通知失败绝不阻断任务主链路; 宿主未装配实现时静默.
+     */
+    private void notifyAssigned(Long taskId, String assigneeUserId) {
+        com.zifang.z.task.core.integration.notify.TaskNotifier notifier =
+                taskNotifier == null ? null : taskNotifier.getIfAvailable();
+        if (notifier == null || !notifier.isAvailable()) {
+            return;
+        }
+        try {
+            Task task = this.getById(taskId);
+            if (task == null) {
+                return;
+            }
+            String projectName = null;
+            if (task.getProjectId() != null) {
+                com.zifang.z.task.core.domain.entity.Project project =
+                        projectMapper.selectById(task.getProjectId());
+                projectName = project == null ? null : project.getName();
+            }
+            notifier.notifyTaskAssigned(task, assigneeUserId, projectName);
+        } catch (Exception e) {
+            log.warn("任务分派通知失败 (不阻断主链路): taskId={} assignee={} err={}",
+                    taskId, assigneeUserId, e.getMessage());
+        }
     }
 }
 
