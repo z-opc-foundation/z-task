@@ -24,6 +24,42 @@ public class Task implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
+     * 全链路阶段（2026-11-29 CEO 全链路机制）：
+     * task 与产品设计/开发/AI 交付/发版/测试的阶段流转对齐。
+     */
+    public static final String PHASE_DESIGN = "DESIGN";
+    public static final String PHASE_DEV = "DEV";
+    public static final String PHASE_AI_DELIVERY = "AI_DELIVERY";
+    public static final String PHASE_RELEASE = "RELEASE";
+    public static final String PHASE_TEST = "TEST";
+
+    public static final java.util.List<String> PHASES = java.util.Arrays.asList(
+            PHASE_DESIGN, PHASE_DEV, PHASE_AI_DELIVERY, PHASE_RELEASE, PHASE_TEST);
+
+    /**
+     * 父任务ID（NULL=顶层）。大 task ↔ 产品级 task 的父子关系：
+     * 工作空间里的大 task 是顶层，挂到具体产品的子 task 一层。
+     */
+    @TableField("parent_task_id")
+    @BizField(name = "父任务ID", type = BizField.FieldType.INTEGER)
+    private Long parentTaskId;
+
+    /**
+     * 产品编码（绑定 z-product 的产品；NULL=非产品级任务）。
+     * 一个大 task 干完会扇出多个产品的变更 ⇒ 产品视角按此列反查。
+     */
+    @TableField("product_code")
+    @BizField(name = "产品编码", type = BizField.FieldType.STRING)
+    private String productCode;
+
+    /**
+     * 全链路阶段: DESIGN|DEV|AI_DELIVERY|RELEASE|TEST（NULL=未进入链路）。
+     */
+    @TableField("phase")
+    @BizField(name = "全链路阶段", type = BizField.FieldType.STRING)
+    private String phase;
+
+    /**
      * 主键ID
      */
     @TableId(type = IdType.AUTO)
@@ -121,6 +157,30 @@ public class Task implements Serializable {
     @TableField(value = "gmt_modified", fill = FieldFill.INSERT_UPDATE)
     @BizField(name = "更新时间", type = BizField.FieldType.DATETIME)
     private LocalDateTime updatedAt;
+
+    public Long getParentTaskId() {
+        return parentTaskId;
+    }
+
+    public void setParentTaskId(Long parentTaskId) {
+        this.parentTaskId = parentTaskId;
+    }
+
+    public String getProductCode() {
+        return productCode;
+    }
+
+    public void setProductCode(String productCode) {
+        this.productCode = productCode;
+    }
+
+    public String getPhase() {
+        return phase;
+    }
+
+    public void setPhase(String phase) {
+        this.phase = phase;
+    }
 
     public Long getId() {
         return id;

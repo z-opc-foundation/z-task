@@ -17,7 +17,8 @@ public interface TaskMapper extends BaseMapper<Task> {
                     "board_id AS boardId, status, priority, position, " +
                     "deadline AS dueDate, creator_id AS creatorId, " +
                     "completed_at AS completedAt, " +
-                    "gmt_create AS createdAt, gmt_modified AS updatedAt";
+                    "gmt_create AS createdAt, gmt_modified AS updatedAt, " +
+                    "parent_task_id AS parentTaskId, product_code AS productCode, phase";
 
     @Select("SELECT " + TASK_COLS + " FROM z_task_task WHERE list_id = #{listId} ORDER BY position ASC, id ASC")
     List<Task> selectByListId(@Param("listId") Long listId);

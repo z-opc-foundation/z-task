@@ -49,7 +49,9 @@ public class BoardController {
      */
     private String userId(HttpServletRequest request) {
         UserInfo u = (UserInfo) request.getAttribute("ssoUser");
-        return u != null ? u.getUsername() : null;
+        // ⚠ 权限/归属比较用的是数字 userId（member 表、creator_id），getUsername()（登录名）永远对不上
+        // ⇒ 无权限误判（2026-11-29 全链路机制 E2E 实测，与 TaskController 同款修法）
+        return u != null ? u.getUserId() : null;
     }
 
     /**

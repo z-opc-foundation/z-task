@@ -1,25 +1,21 @@
 import {useEffect, useMemo, useState} from 'react'
-import {Button, message, Space, Spin, Tag} from 'antd'
+import {Button, message, Select, Space, Spin, Tag} from 'antd'
 import {PlusOutlined, ReloadOutlined} from '@ant-design/icons'
-import {taskApi} from '../api'
+import {PHASE_COLORS, PHASE_LABELS, taskApi} from '../api'
 import {ErrorState, ListTable, PageHeader, TableToolbar} from '@yuku123/z-frontend-common/ui'
 import TaskDetailDrawer from './TaskDetailDrawer'
 import TaskEditModal from './TaskEditModal'
 
 /**
- * 工作空间事项页（2026-11-28 CEO 口径）：
+ * 工作空间事项页（2026-11-28 CEO 口径；2026-11-29 全链路机制增强）：
  *
  * 「产研 tab 里，task 是独立一个大菜单，叫项目任务；其之下有工作空间，
- *   空间之下将会有一大堆事项」—— 本页就是「空间之下的事项」那一层：
- *   一个工作空间（z-task 项目）进来看它的全部事项。
+ *   空间之下将会有一大堆事项」—— 本页就是「空间之下的事项」那一层。
  *
- * 参考 z-demo/c2f/feature-team 的 fone 工作项形态：工单空间 → 大量工作项
- * （fone 侧 /kapi/eip-fone/workItem/**），这里落成 z-task 的
- * 项目（{@link taskApi.listMyProjects}）→ 事项（{@link taskApi.listTasksByProject}）。
+ * 全链路增强：产品列 + 阶段列 + 按产品筛选 + 「加产品任务」（挂到大 task 下的
+ * 产品级子任务）。大 task ↔ 产品 task 父子、task 视角 / product 视角双视角。
  *
- * 路由契约：TaskApp 按 `space/<projectId>` 分发到本页 ⇒ 宿主侧栏的
- * 工作空间项直接拼 `{mountPath}/space/{id}` 即可，两层宿主（系统面 /task、
- * z-team 产品面 /product/task）表现一致。
+ * 路由契约：TaskApp 按 `space/<projectId>` 分发到本页。
  *
  * Props:
  *   - projectId: number | string  工作空间 id（必填；缺省渲染引导空态）
@@ -28,12 +24,15 @@ export default function SpaceItems({projectId}) {
     const [projects, setProjects] = useState([])
     const [space, setSpace] = useState(null)
     const [tasks, setTasks] = useState([])
+    const [products, setProducts] = useState([])
+    const [productFilter, setProductFilter] = useState(null)
     const [loading, setLoading] = useState(false)
     const [loadError, setLoadError] = useState(null)
     const [detailOpen, setDetailOpen] = useState(false)
     const [editOpen, setEditOpen] = useState(false)
     const [selectedTask, setSelectedTask] = useState(null)
     const [createOpen, setCreateOpen] = useState(false)
+    const [childParent, setChildParent] = useState(null)
 
     /** 项目清单（编辑弹窗的「所属项目」下拉 + 当前空间名回显） */
     const loadProjects = async () => {
@@ -62,17 +61,36 @@ export default function SpaceItems({projectId}) {
         }
     }
 
+    /** 本空间引入的产品清单（任务的 product_code 去重，筛选条用） */
+    const loadProducts = async () => {
+        if (!projectId) return
+        try {
+            const res = await taskApi.getProjectProducts(projectId)
+            setProducts(res?.data || res || [])
+        } catch {
+            setProducts([])
+        }
+    }
+
     useEffect(() => {
         loadProjects()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [projectId])
     useEffect(() => {
         loadTasks()
+        loadProducts()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [projectId])
 
     const openCreate = () => {
         setSelectedTask(null)
+        setChildParent(null)
+        setCreateOpen(true)
+    }
+
+    const openChildCreate = (row) => {
+        setSelectedTask(null)
+        setChildParent(row)
         setCreateOpen(true)
     }
 
@@ -86,6 +104,11 @@ export default function SpaceItems({projectId}) {
         }
     }
 
+    const refreshAll = () => {
+        loadTasks()
+        loadProducts()
+    }
+
     // 状态统计条：一眼看清这个空间里事项的推进分布
     const stats = useMemo(() => {
         const c = {0: 0, 1: 0, 2: 0}
@@ -93,9 +116,30 @@ export default function SpaceItems({projectId}) {
         return c
     }, [tasks])
 
+    const visibleTasks = useMemo(() => {
+        if (!productFilter) return tasks
+        return tasks.filter((t) => t.productCode === productFilter)
+    }, [tasks, productFilter])
+
     const columns = [
         {title: 'ID', dataIndex: 'id', width: 60},
-        {title: '标题', dataIndex: 'title'},
+        {
+            title: '标题', dataIndex: 'title',
+            render: (title, row) => (
+                <Space size={4}>
+                    {row.parentTaskId && <Tag style={{color: '#8c8c8c', marginInlineEnd: 0}}>子</Tag>}
+                    <span>{title}</span>
+                </Space>
+            ),
+        },
+        {
+            title: '产品', dataIndex: 'productCode', width: 130,
+            render: (code) => (code ? <Tag color="purple">{code}</Tag> : <span style={{color: '#bfbfbf'}}>-</span>),
+        },
+        {
+            title: '阶段', dataIndex: 'phase', width: 100,
+            render: (p) => (p ? <Tag color={PHASE_COLORS[p] || 'default'}>{PHASE_LABELS[p] || p}</Tag> : <span style={{color: '#bfbfbf'}}>-</span>),
+        },
         {
             title: '状态', dataIndex: 'status', width: 100,
             render: (s) => {
@@ -112,9 +156,9 @@ export default function SpaceItems({projectId}) {
                 return <Tag color={color}>{map[p] || p}</Tag>
             },
         },
-        {title: '截止时间', dataIndex: 'dueDate', width: 180},
+        {title: '截止时间', dataIndex: 'dueDate', width: 120},
         {
-            title: '操作', width: 200, fixed: 'right',
+            title: '操作', width: 240, fixed: 'right',
             render: (_, row) => (
                 <Space>
                     <Button type="link" size="small"
@@ -129,6 +173,11 @@ export default function SpaceItems({projectId}) {
                             disabled={row.status === 2}>
                         完成
                     </Button>
+                    {!row.parentTaskId && (
+                        <Button size="small" onClick={() => openChildCreate(row)}>
+                            加产品任务
+                        </Button>
+                    )}
                 </Space>
             ),
         },
@@ -158,7 +207,16 @@ export default function SpaceItems({projectId}) {
                         <Tag>待办 {stats[0] ?? 0}</Tag>
                         <Tag color="blue">进行中 {stats[1] ?? 0}</Tag>
                         <Tag color="green">已完成 {stats[2] ?? 0}</Tag>
-                        <Button size="small" icon={<ReloadOutlined/>} onClick={() => void (loadProjects(), loadTasks())}>
+                        <Select
+                            allowClear
+                            size="small"
+                            style={{minWidth: 160}}
+                            placeholder="按产品筛选"
+                            value={productFilter}
+                            onChange={(v) => setProductFilter(v || null)}
+                            options={products.map((code) => ({value: code, label: code}))}
+                        />
+                        <Button size="small" icon={<ReloadOutlined/>} onClick={refreshAll}>
                             刷新
                         </Button>
                     </Space>
@@ -179,31 +237,34 @@ export default function SpaceItems({projectId}) {
                 <div style={{textAlign: 'center', padding: 48}}><Spin/></div>
             ) : (
                 <ListTable
-                    rows={tasks}
+                    rows={visibleTasks}
                     columns={columns}
                     loading={loading}
                     rowKey="id"
                     searchKeys="title"
                     searchPlaceholder="按事项标题过滤"
-                    emptyTitle={loadError ? undefined : '这个空间下还没有事项'}
+                    emptyTitle={loadError ? undefined : (productFilter ? '该产品下还没有事项' : '这个空间下还没有事项')}
                     emptyDescription={loadError ? undefined : '把目标拆解成可执行的事项，一项项推进'}
                     emptyActionText={loadError ? undefined : '新建第一个事项'}
                     emptyOnAction={loadError ? undefined : openCreate}
                 />
             )}
 
-            {/* 新建事项：默认锁定当前空间（TaskEditModal.defaultProjectId，仍可改选） */}
+            {/* 新建事项 / 新建产品任务：默认锁定当前空间 */}
             <TaskEditModal
                 open={createOpen || editOpen}
                 task={editOpen ? selectedTask : null}
                 projects={projects}
                 defaultProjectId={projectId}
+                products={products}
+                parentTask={childParent}
                 onClose={() => {
                     setCreateOpen(false)
                     setEditOpen(false)
                     setSelectedTask(null)
+                    setChildParent(null)
                 }}
-                onSaved={loadTasks}
+                onSaved={refreshAll}
             />
 
             <TaskDetailDrawer
@@ -213,7 +274,7 @@ export default function SpaceItems({projectId}) {
                     setDetailOpen(false)
                     setSelectedTask(null)
                 }}
-                onChanged={loadTasks}
+                onChanged={refreshAll}
                 onEdit={(t) => {
                     setSelectedTask(t)
                     setDetailOpen(false)

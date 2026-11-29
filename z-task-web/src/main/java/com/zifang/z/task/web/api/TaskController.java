@@ -48,14 +48,17 @@ public class TaskController {
     private TaskService zTaskService;
 
     /**
-     * 从 HttpServletRequest 中获取当前登录用户的用户名.
+     * 从 HttpServletRequest 中获取当前登录用户的用户 ID.
+     * <p>⚠ 必须用 {@link UserInfo#getUserId()}（数字 ID，z_task_project.manager_id /
+     * z_task_project_member.user_id / z_task_task.creator_id 存的都是它），
+     * 不能用 getUsername()（登录名）—— 否则按用户过滤的端点全部查空（2026-11-29 实测）。
      *
      * @param request HTTP 请求对象
-     * @return 当前用户名, 未登录时返回 null
+     * @return 当前用户 ID, 未登录时返回 null
      */
     private String userId(HttpServletRequest request) {
         UserInfo u = (UserInfo) request.getAttribute("ssoUser");
-        return u != null ? u.getUsername() : null;
+        return u != null ? u.getUserId() : null;
     }
 
     private TaskResp toResp(Task task) {
@@ -212,6 +215,131 @@ public class TaskController {
     @BizApi(summary = "重新打开任务", description = "重新打开任务.", tags = { "z-task" })
     public Result<Boolean> reopen(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId, HttpServletRequest request) {
         return Result.success(zTaskService.reopenTask(taskId, userId(request)));
+    }
+
+    /* ─────────── 2026-11-29 全链路机制：详情 / 父子 / 产品双视角 / 阶段 ─────────── */
+
+    /**
+     * 任务详情.
+     *
+     * @param id 任务 ID
+     * @return 任务
+     */
+    @Operation(summary = "任务详情")
+    @GetMapping("/{id}")
+    @BizApi(summary = "任务详情", description = "任务详情.", tags = { "z-task" })
+    public Result<TaskResp> detail(@PathVariable("id") Long id) {
+        return Result.success(toResp(zTaskService.getTaskDetail(id)));
+    }
+
+    /**
+     * 编辑任务（标题/描述/优先级/状态/截止/父子/产品/阶段）.
+     *
+     * @param id      任务 ID
+     * @param req     更新请求体（字段留空=不修改）
+     * @param request HTTP 请求, 用于提取当前用户
+     * @return 更新后的任务
+     */
+    @Operation(summary = "编辑任务")
+    @PutMapping("/{id}")
+    @BizApi(summary = "编辑任务", description = "编辑任务（字段留空=不修改）.", tags = { "z-task" })
+    public Result<TaskResp> update(@PathVariable("id") Long id,
+                                   @RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "任务请求体", position = BizParam.Position.BODY) TaskReq req,
+                                   HttpServletRequest request) {
+        Task task = new Task();
+        BeanUtils.copyProperties(req, task);
+        task.setId(id);
+        return Result.success(toResp(zTaskService.updateTask(task, userId(request))));
+    }
+
+    /**
+     * 子任务列表（大 task ↔ 产品级 task 父子）.
+     *
+     * @param taskId 父任务 ID
+     * @return 直接子任务列表
+     */
+    @Operation(summary = "子任务列表")
+    @GetMapping("/children")
+    @BizApi(summary = "子任务列表", description = "子任务列表.", tags = { "z-task" })
+    public Result<List<TaskResp>> children(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "父任务 ID", position = BizParam.Position.QUERY) Long taskId) {
+        return Result.success(zTaskService.getChildTasks(taskId).stream()
+                .map(this::toResp).collect(Collectors.toList()));
+    }
+
+    /**
+     * 产品视角：按产品编码查任务（projectId 可选，跨工作空间汇总）.
+     *
+     * @param productCode 产品编码
+     * @param projectId   工作空间 ID（可选）
+     * @return 任务列表
+     */
+    @Operation(summary = "产品视角任务列表")
+    @GetMapping("/by-product")
+    @BizApi(summary = "产品视角任务列表", description = "按产品编码查任务（projectId 可选）.", tags = { "z-task" })
+    public Result<List<TaskResp>> listByProduct(
+            @RequestParam @BizParam(name = "productCode", type = BizField.FieldType.STRING, description = "产品编码", position = BizParam.Position.QUERY) String productCode,
+            @RequestParam(value = "projectId", required = false)
+            @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "工作空间 ID（可选）", position = BizParam.Position.QUERY) Long projectId) {
+        return Result.success(zTaskService.getTasksByProduct(productCode, projectId).stream()
+                .map(this::toResp).collect(Collectors.toList()));
+    }
+
+    /**
+     * 工作空间引入的产品清单（任务 product_code 去重）.
+     *
+     * @param projectId 工作空间 ID
+     * @return 产品编码列表
+     */
+    @Operation(summary = "工作空间产品清单")
+    @GetMapping("/products")
+    @BizApi(summary = "工作空间产品清单", description = "工作空间引入的产品清单.", tags = { "z-task" })
+    public Result<List<String>> products(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "工作空间 ID", position = BizParam.Position.QUERY) Long projectId) {
+        return Result.success(zTaskService.listProjectProducts(projectId));
+    }
+
+    /**
+     * 我的顶层大任务（产品视角挂子任务时选父）.
+     *
+     * @param request HTTP 请求, 用于提取当前用户
+     * @return 顶层任务列表
+     */
+    @Operation(summary = "我的顶层大任务")
+    @GetMapping("/top/list")
+    @BizApi(summary = "我的顶层大任务", description = "我的顶层大任务.", tags = { "z-task" })
+    public Result<List<TaskResp>> topList(HttpServletRequest request) {
+        return Result.success(zTaskService.getMyTopLevelTasks(userId(request)).stream()
+                .map(this::toResp).collect(Collectors.toList()));
+    }
+
+    /**
+     * 全链路阶段流转（DESIGN → DEV → AI_DELIVERY → RELEASE → TEST）.
+     *
+     * @param taskId  任务 ID
+     * @param phase   目标阶段
+     * @param request HTTP 请求, 用于提取当前用户
+     * @return 更新后的任务
+     */
+    @Operation(summary = "任务阶段流转")
+    @PutMapping("/phase")
+    @BizApi(summary = "任务阶段流转", description = "全链路阶段流转.", tags = { "z-task" })
+    public Result<TaskResp> updatePhase(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId,
+                                        @RequestParam @BizParam(name = "phase", type = BizField.FieldType.STRING, description = "目标阶段 DESIGN|DEV|AI_DELIVERY|RELEASE|TEST", position = BizParam.Position.QUERY) String phase,
+                                        HttpServletRequest request) {
+        return Result.success(toResp(zTaskService.updateTaskPhase(taskId, phase, userId(request))));
+    }
+
+    /**
+     * 删除任务（有子任务时拒绝）.
+     *
+     * @param id      任务 ID
+     * @param request HTTP 请求, 用于提取当前用户
+     * @return 是否删除成功
+     */
+    @Operation(summary = "删除任务")
+    @DeleteMapping("/{id}")
+    @BizApi(summary = "删除任务", description = "删除任务（有子任务时拒绝）.", tags = { "z-task" })
+    public Result<Boolean> delete(@PathVariable("id") Long id, HttpServletRequest request) {
+        return Result.success(zTaskService.deleteTask(id, userId(request)));
     }
 }
 

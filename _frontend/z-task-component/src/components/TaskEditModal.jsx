@@ -1,6 +1,6 @@
 import {useEffect} from 'react'
-import {DatePicker, Form, Input, message, Modal, Select} from 'antd'
-import {taskApi} from '../api'
+import {AutoComplete, DatePicker, Form, Input, message, Modal, Select} from 'antd'
+import {PHASE_LABELS, TASK_PHASES, taskApi} from '../api'
 
 /**
  * 任务编辑 Modal
@@ -9,14 +9,19 @@ import {taskApi} from '../api'
  *   - open: boolean           是否打开
  *   - task: object | null     任务对象 (null = 新建)
  *   - projects: array         项目列表
- *   - defaultProjectId: number | string | null  新建时的默认所属项目（2026-11-28
- *     工作空间事项页用：在空间里建事项默认落在本空间，用户仍可改选）
+ *   - defaultProjectId: number | string | null  新建时的默认所属项目
+ *   - products: string[]      当前空间引入的产品编码（全链路机制：产品绑定下拉 + 可自定义）
+ *   - parentTask: object|null 新建产品级子任务时的父任务（大 task）；
+ *     设了它 ⇒ projectId 锁父任务所在空间、列表从父任务继承、隐藏 listId
  *   - onClose: () => void     关闭回调
  *   - onSaved: () => void     保存成功回调
  */
-export default function TaskEditModal({open, task, projects, defaultProjectId, onClose, onSaved}) {
+export default function TaskEditModal({
+    open, task, projects, defaultProjectId, products, parentTask, onClose, onSaved,
+}) {
     const [form] = Form.useForm()
     const isEdit = !!task?.id
+    const isChildCreate = !isEdit && !!parentTask?.id
 
     useEffect(() => {
         if (open && task) {
@@ -28,13 +33,22 @@ export default function TaskEditModal({open, task, projects, defaultProjectId, o
                 status: task.status,
                 priority: task.priority,
                 dueDate: task.dueDate,
+                productCode: task.productCode,
+                phase: task.phase,
             })
         } else if (open) {
             form.resetFields()
-            // 新建：默认锁定传入的空间（有值才写，避免清掉 initialValue）
-            if (defaultProjectId != null) form.setFieldsValue({projectId: defaultProjectId})
+            if (isChildCreate) {
+                // 产品级子任务：挂在大 task 下，产品默认带出（可改）
+                form.setFieldsValue({
+                    projectId: parentTask.projectId,
+                    productCode: parentTask.productCode || undefined,
+                })
+            } else if (defaultProjectId != null) {
+                form.setFieldsValue({projectId: defaultProjectId})
+            }
         }
-    }, [open, task, form, defaultProjectId])
+    }, [open, task, form, defaultProjectId, isChildCreate, parentTask])
 
     const handleOk = async () => {
         try {
@@ -42,6 +56,9 @@ export default function TaskEditModal({open, task, projects, defaultProjectId, o
             if (isEdit) {
                 await taskApi.updateTask(task.id, values)
                 message.success('任务已更新')
+            } else if (isChildCreate) {
+                await taskApi.createTask({...values, parentTaskId: parentTask.id})
+                message.success('产品任务已创建并挂到大任务下')
             } else {
                 await taskApi.createTask(values)
                 message.success('任务已创建')
@@ -54,9 +71,11 @@ export default function TaskEditModal({open, task, projects, defaultProjectId, o
         }
     }
 
+    const productOptions = (products || []).map((code) => ({value: code}))
+
     return (
         <Modal
-            title={isEdit ? '编辑任务' : '新建任务'}
+            title={isEdit ? '编辑任务' : isChildCreate ? `新建产品任务（父：${parentTask.title}）` : '新建任务'}
             open={open}
             onCancel={onClose}
             onOk={handleOk}
@@ -84,13 +103,38 @@ export default function TaskEditModal({open, task, projects, defaultProjectId, o
                         style={{flex: 1}}
                     >
                         <Select
+                            disabled={isChildCreate}
                             options={projects.map(p => ({label: p.name, value: p.id}))}
                             placeholder="选择项目"
                         />
                     </Form.Item>
 
-                    <Form.Item name="listId" label="列表 ID" style={{flex: 1}}>
-                        <Input type="number" placeholder="默认 1"/>
+                    {!isChildCreate && (
+                        <Form.Item name="listId" label="列表 ID" style={{flex: 1}}>
+                            <Input type="number" placeholder="默认 1"/>
+                        </Form.Item>
+                    )}
+                </div>
+
+                <div style={{display: 'flex', gap: 16}}>
+                    <Form.Item
+                        name="productCode"
+                        label="产品"
+                        style={{flex: 1}}
+                        extra="绑定 z-product 产品；产品视角与全链路按它打通"
+                    >
+                        <AutoComplete
+                            options={productOptions}
+                            placeholder="选择或输入产品编码（可留空=非产品级）"
+                        />
+                    </Form.Item>
+
+                    <Form.Item name="phase" label="全链路阶段" style={{flex: 1}}>
+                        <Select
+                            allowClear
+                            placeholder={isChildCreate ? '默认从「设计」进入' : '未进入链路'}
+                            options={TASK_PHASES.map((p) => ({value: p, label: PHASE_LABELS[p]}))}
+                        />
                     </Form.Item>
                 </div>
 

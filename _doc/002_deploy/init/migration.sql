@@ -21,3 +21,15 @@ ALTER TABLE `z_task_task`
 -- 项目表加归档时间
 ALTER TABLE `z_task_project`
     ADD COLUMN `archived_at` TIMESTAMP NULL DEFAULT NULL COMMENT '项目归档时间';
+
+-- 2026-11-29 全链路机制：大task↔产品task父子 + 产品绑定 + 全链路阶段
+ALTER TABLE `z_task_task`
+    ADD COLUMN `parent_task_id` BIGINT NULL DEFAULT NULL COMMENT '父任务ID (NULL=顶层; 大task↔产品task父子)';
+ALTER TABLE `z_task_task`
+    ADD COLUMN `product_code` VARCHAR(64) NULL DEFAULT NULL COMMENT '产品编码 (绑定 z-product; NULL=非产品级)';
+ALTER TABLE `z_task_task`
+    ADD COLUMN `phase` VARCHAR(32) NULL DEFAULT NULL COMMENT '全链路阶段: DESIGN|DEV|AI_DELIVERY|RELEASE|TEST';
+ALTER TABLE `z_task_task`
+    ADD INDEX `idx_parent_task_id` (`parent_task_id`);
+ALTER TABLE `z_task_task`
+    ADD INDEX `idx_product_code` (`product_code`);

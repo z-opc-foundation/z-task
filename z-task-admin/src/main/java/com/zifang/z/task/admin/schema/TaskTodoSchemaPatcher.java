@@ -136,8 +136,71 @@ public class TaskTodoSchemaPatcher implements ApplicationRunner {
                             + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='待办-事项'");
 
             log.info("todo schema patch completed");
+
+            // 2026-11-29 全链路机制：z_task_task 补父子/产品绑定/阶段三列（幂等，列存在即跳过）
+            ensureTaskColumns(conn);
         } catch (Exception e) {
             log.error("failed to auto-patch todo tables — create z_task_todo_project/z_task_todo_item manually", e);
+        }
+    }
+
+    /**
+     * z_task_task 的增量列（2026-11-29 全链路机制）。
+     * <p>宿主形态（aio / main-starter 内嵌 z-task-web）没有本 patcher，
+     * 升级口径见 _doc/002_deploy/init/migration.sql；这里保证 standalone z-task-admin
+     * 独立升级时列也在位。
+     */
+    private static void ensureTaskColumns(Connection conn) throws Exception {
+        addColumnIfMissing(conn, "z_task_task",
+                "parent_task_id BIGINT NULL DEFAULT NULL COMMENT '父任务ID (NULL=顶层; 大task↔产品task父子)'");
+        addColumnIfMissing(conn, "z_task_task",
+                "product_code VARCHAR(64) NULL DEFAULT NULL COMMENT '产品编码 (绑定 z-product; NULL=非产品级)'");
+        addColumnIfMissing(conn, "z_task_task",
+                "phase VARCHAR(32) NULL DEFAULT NULL COMMENT '全链路阶段: DESIGN|DEV|AI_DELIVERY|RELEASE|TEST'");
+        addIndexIfMissing(conn, "z_task_task", "idx_parent_task_id", "parent_task_id");
+        addIndexIfMissing(conn, "z_task_task", "idx_product_code", "product_code");
+    }
+
+    private static void addColumnIfMissing(Connection conn, String table, String columnDdl) throws Exception {
+        String column = columnDdl.split(" ")[0];
+        if (columnExists(conn, table, column)) {
+            return;
+        }
+        log.warn("column {}.{} missing, adding", table, column);
+        try (Statement st = conn.createStatement()) {
+            st.execute("ALTER TABLE `" + table + "` ADD COLUMN " + columnDdl);
+        }
+        log.info("column {}.{} added", table, column);
+    }
+
+    private static void addIndexIfMissing(Connection conn, String table, String index, String column) throws Exception {
+        try (ResultSet rs = conn.getMetaData().getIndexInfo(null, null, table, false, false)) {
+            while (rs.next()) {
+                if (index.equals(rs.getString("INDEX_NAME"))) {
+                    return;
+                }
+            }
+        }
+        try (Statement st = conn.createStatement()) {
+            st.execute("ALTER TABLE `" + table + "` ADD INDEX `" + index + "` (`" + column + "`)");
+        }
+        log.info("index {}.{} added", table, index);
+    }
+
+    private static boolean columnExists(Connection conn, String table, String column) throws Exception {
+        String schema = conn.getCatalog();
+        if (schema == null || schema.isEmpty()) {
+            schema = conn.getSchema();
+        }
+        String sql = "SELECT 1 FROM information_schema.COLUMNS "
+                + "WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, schema);
+            ps.setString(2, table);
+            ps.setString(3, column);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         }
     }
 }

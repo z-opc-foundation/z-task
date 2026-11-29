@@ -23,6 +23,36 @@ public class TaskResp {
     private LocalDateTime completedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    /** 父任务ID（NULL=顶层） */
+    private Long parentTaskId;
+    /** 产品编码（NULL=非产品级） */
+    private String productCode;
+    /** 全链路阶段: DESIGN|DEV|AI_DELIVERY|RELEASE|TEST */
+    private String phase;
+
+    public Long getParentTaskId() {
+        return parentTaskId;
+    }
+
+    public void setParentTaskId(Long parentTaskId) {
+        this.parentTaskId = parentTaskId;
+    }
+
+    public String getProductCode() {
+        return productCode;
+    }
+
+    public void setProductCode(String productCode) {
+        this.productCode = productCode;
+    }
+
+    public String getPhase() {
+        return phase;
+    }
+
+    public void setPhase(String phase) {
+        this.phase = phase;
+    }
 
     public Long getId() {
         return id;

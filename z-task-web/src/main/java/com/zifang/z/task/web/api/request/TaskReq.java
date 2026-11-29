@@ -16,6 +16,36 @@ public class TaskReq {
     private Integer priority;
     private Integer status;
     private LocalDate dueDate;
+    /** 父任务ID（NULL=顶层；大 task ↔ 产品级 task 父子） */
+    private Long parentTaskId;
+    /** 产品编码（绑定 z-product；NULL=非产品级） */
+    private String productCode;
+    /** 全链路阶段: DESIGN|DEV|AI_DELIVERY|RELEASE|TEST */
+    private String phase;
+
+    public Long getParentTaskId() {
+        return parentTaskId;
+    }
+
+    public void setParentTaskId(Long parentTaskId) {
+        this.parentTaskId = parentTaskId;
+    }
+
+    public String getProductCode() {
+        return productCode;
+    }
+
+    public void setProductCode(String productCode) {
+        this.productCode = productCode;
+    }
+
+    public String getPhase() {
+        return phase;
+    }
+
+    public void setPhase(String phase) {
+        this.phase = phase;
+    }
 
     public String getTitle() {
         return title;

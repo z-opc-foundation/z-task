@@ -112,6 +112,9 @@ CREATE TABLE IF NOT EXISTS z_task_task
     deadline     DATE NULL DEFAULT NULL COMMENT '截止日期 (实体字段 dueDate)',
     creator_id   VARCHAR(64) NOT NULL COMMENT '创建者ID (z-ctc)',
     position     VARCHAR(32) DEFAULT '0' COMMENT '拖拽排序位置',
+    parent_task_id BIGINT NULL DEFAULT NULL COMMENT '父任务ID (NULL=顶层; 大task↔产品task父子)',
+    product_code VARCHAR(64) NULL DEFAULT NULL COMMENT '产品编码 (绑定 z-product; NULL=非产品级)',
+    phase        VARCHAR(32) NULL DEFAULT NULL COMMENT '全链路阶段: DESIGN|DEV|AI_DELIVERY|RELEASE|TEST',
     completed_at TIMESTAMP NULL DEFAULT NULL COMMENT '任务完成时间',
     gmt_create   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     gmt_modified DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
@@ -121,7 +124,9 @@ CREATE TABLE IF NOT EXISTS z_task_task
     KEY idx_creator_id (creator_id),
     KEY idx_status (status),
     KEY idx_deadline (deadline),
-    KEY idx_position (position)
+    KEY idx_position (position),
+    KEY idx_parent_task_id (parent_task_id),
+    KEY idx_product_code (product_code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='任务表';
 
 -- ============================================

@@ -8,6 +8,9 @@ import com.zifang.z.task.core.common.exception.BusinessException;
 import com.zifang.z.task.core.domain.entity.Task;
 import com.zifang.z.task.core.domain.entity.TaskAssignee;
 import com.zifang.z.task.core.domain.entity.TaskList;
+import com.zifang.z.task.core.domain.entity.Project;
+import com.zifang.z.task.core.domain.entity.ProjectMember;
+import com.zifang.z.task.core.domain.mapper.ProjectMapper;
 import com.zifang.z.task.core.domain.mapper.TaskAssigneeMapper;
 import com.zifang.z.task.core.domain.mapper.TaskMapper;
 import com.zifang.z.task.core.service.ProjectMemberService;
@@ -36,6 +39,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
     private TaskAssigneeMapper taskAssigneeMapper;
 
     @Autowired
+    private ProjectMapper projectMapper;
+
+    @Autowired
     private ProjectMemberService projectMemberService;
 
     @Autowired
@@ -45,8 +51,27 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
     @Transactional(rollbackFor = Exception.class)
     @BizMethod(name = "createTask", module = "z-task", description = "", operation = BizMethod.Operation.CREATE)
     public Task createTask(Task task, String userId) {
-        // 获取列表信息
-        TaskList taskList = taskListService.getById(task.getListId());
+        // 父子链路（2026-11-29 全链路机制）：产品级子任务从父任务继承工作空间/看板/列表，
+        // 且只允许两层（大 task → 产品 task）。
+        if (task.getParentTaskId() != null) {
+            Task parent = this.getById(task.getParentTaskId());
+            if (parent == null) {
+                throw new BusinessException(ResultCode.NOT_FOUND, "父任务不存在");
+            }
+            if (parent.getParentTaskId() != null) {
+                throw new BusinessException(ResultCode.PARAM_VALID_ERROR, "只支持两层：大任务下不能再挂子任务");
+            }
+            task.setProjectId(parent.getProjectId());
+            if (task.getBoardId() == null) {
+                task.setBoardId(parent.getBoardId());
+            }
+            if (task.getListId() == null) {
+                task.setListId(parent.getListId());
+            }
+        }
+
+        // 获取列表信息（顶层任务必须显式给列表；子任务已从父任务继承）
+        TaskList taskList = task.getListId() == null ? null : taskListService.getById(task.getListId());
         if (taskList == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "列表不存在");
         }
@@ -63,6 +88,11 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         if (task.getStatus() == null) {
             task.setStatus(0); // 待办
         }
+        // 产品级子任务默认从设计阶段进入全链路
+        if (task.getProductCode() != null && task.getPhase() == null) {
+            task.setPhase(Task.PHASE_DESIGN);
+        }
+        validatePhase(task.getPhase());
         task.setCreatorId(userId);
 
         // 设置初始位置（排到列表末尾）
@@ -234,6 +264,178 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
             log.info("重新打开任务成功: taskId={}, operatorId={}", taskId, userId);
         }
         return success;
+    }
+
+    /* ─────────── 2026-11-29 全链路机制：父子 / 产品绑定 / 双视角 / 阶段 ─────────── */
+
+    @Override
+    @BizMethod(name = "getTaskDetail", module = "z-task", description = "", operation = BizMethod.Operation.QUERY)
+    public Task getTaskDetail(Long taskId) {
+        Task task = this.getById(taskId);
+        if (task == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "任务不存在");
+        }
+        return task;
+    }
+
+    @Override
+    @BizMethod(name = "getChildTasks", module = "z-task", description = "", operation = BizMethod.Operation.QUERY)
+    public List<Task> getChildTasks(Long taskId) {
+        LambdaQueryWrapper<Task> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Task::getParentTaskId, taskId);
+        wrapper.orderByAsc(Task::getId);
+        return this.list(wrapper);
+    }
+
+    @Override
+    @BizMethod(name = "getTasksByProduct", module = "z-task", description = "", operation = BizMethod.Operation.QUERY)
+    public List<Task> getTasksByProduct(String productCode, Long projectId) {
+        LambdaQueryWrapper<Task> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Task::getProductCode, productCode);
+        if (projectId != null) {
+            wrapper.eq(Task::getProjectId, projectId);
+        }
+        wrapper.orderByDesc(Task::getId);
+        return this.list(wrapper);
+    }
+
+    @Override
+    @BizMethod(name = "listProjectProducts", module = "z-task", description = "", operation = BizMethod.Operation.QUERY)
+    public List<String> listProjectProducts(Long projectId) {
+        LambdaQueryWrapper<Task> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Task::getProjectId, projectId);
+        wrapper.isNotNull(Task::getProductCode);
+        wrapper.select(Task::getProductCode);
+        return this.list(wrapper).stream()
+                .map(Task::getProductCode)
+                .filter(code -> code != null && !code.isEmpty())
+                .distinct()
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    @BizMethod(name = "getMyTopLevelTasks", module = "z-task", description = "", operation = BizMethod.Operation.QUERY)
+    public List<Task> getMyTopLevelTasks(String userId) {
+        // 我的空间 = 我参与的（成员表）∪ 我管理的（manager_id）；/user/list 同口径
+        java.util.Set<Long> projectIds = new java.util.HashSet<>();
+        for (ProjectMember m : projectMemberService.list(
+                new LambdaQueryWrapper<ProjectMember>().eq(ProjectMember::getUserId, userId))) {
+            projectIds.add(m.getProjectId());
+        }
+        projectIds.addAll(projectMapper.selectList(
+                        new LambdaQueryWrapper<Project>().eq(Project::getOwnerId, userId))
+                .stream().map(Project::getId).collect(java.util.stream.Collectors.toList()));
+        if (projectIds.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        LambdaQueryWrapper<Task> wrapper = new LambdaQueryWrapper<>();
+        wrapper.isNull(Task::getParentTaskId);
+        wrapper.in(Task::getProjectId, projectIds);
+        wrapper.orderByDesc(Task::getId);
+        wrapper.last("LIMIT 200");
+        return this.list(wrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @BizMethod(name = "updateTask", module = "z-task", description = "", operation = BizMethod.Operation.UPDATE)
+    public Task updateTask(Task req, String userId) {
+        Task task = this.getById(req.getId());
+        if (task == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "任务不存在");
+        }
+        if (!projectMemberService.isMember(task.getProjectId(), userId)) {
+            throw new BusinessException(ResultCode.REQ_REJECT, "无权限编辑该任务");
+        }
+        if (req.getTitle() != null) {
+            task.setTitle(req.getTitle());
+        }
+        if (req.getDescription() != null) {
+            task.setDescription(req.getDescription());
+        }
+        if (req.getPriority() != null) {
+            task.setPriority(req.getPriority());
+        }
+        if (req.getStatus() != null) {
+            task.setStatus(req.getStatus());
+        }
+        if (req.getDueDate() != null) {
+            task.setDueDate(req.getDueDate());
+        }
+        if (req.getProductCode() != null) {
+            task.setProductCode(req.getProductCode());
+        }
+        if (req.getPhase() != null) {
+            validatePhase(req.getPhase());
+            task.setPhase(req.getPhase());
+        }
+        // 换父：只允许在同一工作空间的顶层大任务之间移动
+        if (req.getParentTaskId() != null && !req.getParentTaskId().equals(task.getParentTaskId())) {
+            Task parent = this.getById(req.getParentTaskId());
+            if (parent == null || parent.getParentTaskId() != null) {
+                throw new BusinessException(ResultCode.PARAM_VALID_ERROR, "父任务不存在或不是顶层任务");
+            }
+            if (!parent.getProjectId().equals(task.getProjectId())) {
+                throw new BusinessException(ResultCode.PARAM_VALID_ERROR, "子任务不能跨工作空间换父");
+            }
+            task.setParentTaskId(req.getParentTaskId());
+        }
+        task.setUpdatedAt(LocalDateTime.now());
+        this.updateById(task);
+        log.info("编辑任务成功: taskId={}, operatorId={}", task.getId(), userId);
+        return task;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @BizMethod(name = "updateTaskPhase", module = "z-task", description = "", operation = BizMethod.Operation.ACTION)
+    public Task updateTaskPhase(Long taskId, String phase, String userId) {
+        Task task = this.getById(taskId);
+        if (task == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "任务不存在");
+        }
+        if (!projectMemberService.isMember(task.getProjectId(), userId)) {
+            throw new BusinessException(ResultCode.REQ_REJECT, "无权限流转该任务");
+        }
+        validatePhase(phase);
+        task.setPhase(phase);
+        task.setUpdatedAt(LocalDateTime.now());
+        this.updateById(task);
+        log.info("任务阶段流转成功: taskId={}, phase={}, operatorId={}", taskId, phase, userId);
+        return task;
+    }
+
+    private void validatePhase(String phase) {
+        if (phase == null || phase.isEmpty()) {
+            return;
+        }
+        if (!Task.PHASES.contains(phase)) {
+            throw new BusinessException(ResultCode.PARAM_VALID_ERROR,
+                    "非法阶段: " + phase + "，允许值 " + Task.PHASES);
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @BizMethod(name = "deleteTask", module = "z-task", description = "", operation = BizMethod.Operation.DELETE)
+    public boolean deleteTask(Long taskId, String userId) {
+        Task task = this.getById(taskId);
+        if (task == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "任务不存在");
+        }
+        if (!projectMemberService.isMember(task.getProjectId(), userId)) {
+            throw new BusinessException(ResultCode.REQ_REJECT, "无权限删除该任务");
+        }
+        long childCount = this.count(new LambdaQueryWrapper<Task>().eq(Task::getParentTaskId, taskId));
+        if (childCount > 0) {
+            throw new BusinessException(ResultCode.PARAM_VALID_ERROR,
+                    "该任务下还有 " + childCount + " 个子任务，先处理子任务再删除");
+        }
+        // 执行者关联一并清掉（Task 本体无逻辑删除列）
+        taskAssigneeMapper.delete(new LambdaQueryWrapper<TaskAssignee>().eq(TaskAssignee::getTaskId, taskId));
+        this.removeById(taskId);
+        log.info("删除任务成功: taskId={}, operatorId={}", taskId, userId);
+        return true;
     }
 }
 

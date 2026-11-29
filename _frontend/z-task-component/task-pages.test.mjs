@@ -262,17 +262,20 @@ test('project lists load via boards with board identity and archived lists exclu
     assert.equal(calls[1].url, '/api/task-list/board?boardId=20')
 })
 
-test('detail uses supported list reads for context and direct links, never invented endpoints', async () => {
+test('detail prefers the real detail endpoint, falls back to list reads (2026-11-29 GET /task/{id} 落地)', async () => {
     const {api, calls} = await apiFixture(call => {
+        if (call.endpoint === '/task/77') return ok(task)
+        if (call.endpoint === '/task/78') return {code: 404, message: '任务不存在'}
         if (call.endpoint === '/project/user/list') return ok([{id: 9}, project])
         return ok(call.params?.projectId === 9 ? [] : [task])
     })
     assert.deepEqual(await api.getTaskDetail('77', {projectId: '10'}), task)
     assert.equal(calls.length, 1)
+    assert.equal(calls[0].endpoint, '/task/77')
     assert.deepEqual(await api.getTaskDetail(77, {listId: 23}), task)
     assert.deepEqual(await api.getTaskDetail(77), task)
     await assert.rejects(api.getTaskDetail(78), /未找到任务/)
-    assert.ok(calls.every(call => ['/task/list', '/task/project/list', '/project/user/list'].includes(call.endpoint)))
+    assert.ok(calls.every(call => ['/task/77', '/task/list', '/task/project/list', '/project/user/list'].includes(call.endpoint)))
 })
 
 test('creation loads real choices, formats LocalDate, includes boardId, and only then navigates', async () => {

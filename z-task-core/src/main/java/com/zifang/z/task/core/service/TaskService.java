@@ -93,4 +93,73 @@ public interface TaskService extends IService<Task> {
      * @return 是否成功
      */
     boolean reopenTask(Long taskId, String userId);
+
+    /**
+     * 任务详情（2026-11-29 全链路机制：前端 TaskDetailDrawer 直取单条）
+     *
+     * @param taskId 任务ID
+     * @return 任务
+     */
+    Task getTaskDetail(Long taskId);
+
+    /**
+     * 子任务列表（大 task ↔ 产品级 task 父子）
+     *
+     * @param taskId 父任务ID
+     * @return 直接子任务列表
+     */
+    List<Task> getChildTasks(Long taskId);
+
+    /**
+     * 产品视角：按产品编码查任务（可选限定工作空间）
+     *
+     * @param productCode 产品编码
+     * @param projectId   工作空间ID（NULL=跨工作空间）
+     * @return 任务列表
+     */
+    List<Task> getTasksByProduct(String productCode, Long projectId);
+
+    /**
+     * 工作空间引入的产品清单（任务表 product_code 去重）
+     *
+     * @param projectId 工作空间ID
+     * @return 产品编码列表
+     */
+    List<String> listProjectProducts(Long projectId);
+
+    /**
+     * 我的顶层大任务（跨我参与的工作空间；用于产品视角挂子任务时选父）
+     *
+     * @param userId 用户ID
+     * @return 顶层任务列表（最多 200 条）
+     */
+    List<Task> getMyTopLevelTasks(String userId);
+
+    /**
+     * 编辑任务（标题/描述/优先级/状态/截止/父子/产品/阶段）
+     *
+     * @param req    更新请求
+     * @param userId 操作用户ID
+     * @return 更新后的任务
+     */
+    Task updateTask(Task req, String userId);
+
+    /**
+     * 全链路阶段流转（DESIGN → DEV → AI_DELIVERY → RELEASE → TEST）
+     *
+     * @param taskId 任务ID
+     * @param phase  目标阶段
+     * @param userId 操作用户ID
+     * @return 更新后的任务
+     */
+    Task updateTaskPhase(Long taskId, String phase, String userId);
+
+    /**
+     * 删除任务（有子任务时拒绝，先清子任务）
+     *
+     * @param taskId 任务ID
+     * @param userId 操作用户ID
+     * @return 是否成功
+     */
+    boolean deleteTask(Long taskId, String userId);
 }
