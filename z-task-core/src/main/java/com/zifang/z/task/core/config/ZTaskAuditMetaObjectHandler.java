@@ -1,7 +1,6 @@
 package com.zifang.z.task.core.config;
 
 import com.zifang.z.boot.datasource.starter.AuditMetaObjectHandler;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,14 +18,17 @@ import org.springframework.stereotype.Component;
  * ⇒ 不补这个类，待办插入会直接报
  * {@code Column 'create_time' cannot be null}。
  *
- * <p>{@code @Primary} 是为了避免与 z-oss-api 引入的 {@code OssMybatisPlusConfig}
- * 同时实现 {@code MetaObjectHandler} 导致 {@code NoUniqueBeanDefinitionException}。
+ * <p>⚠ **不做 {@code @Primary}**（2026-11-29 实测主壳 crash 后摘除）：z-opc-main 同时
+ * 内嵌 z-oss-api（{@code OssModuleDataSource} 对 {@code MetaObjectHandler} 做
+ * {@code getIfAvailable}）与 z-team（其 handler 也是 {@code @Primary}），两个 primary
+ * 直接 {@code NoUniqueBeanDefinitionException} 起不来。摘掉后各形态解析：
+ * main/aio 里让位给 z-team 的 primary（同一 {@code AuditMetaObjectHandler} 基类，
+ * 填充语义一致）；standalone z-task-admin（无 z-oss/z-team）本类是唯一候选照常生效。
  *
  * <p>2026-11-02 随待办能力迁入新增。
  *
  * @author z-task
  */
-@Primary
 @Component
 public class ZTaskAuditMetaObjectHandler extends AuditMetaObjectHandler {
 }
