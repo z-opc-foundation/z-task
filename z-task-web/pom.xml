@@ -6,7 +6,7 @@
     <parent>
         <groupId>io.github.yuku123</groupId>
         <artifactId>z-task</artifactId>
-        <version>1.0.1</version>
+        <version>1.0.2</version>
     </parent>
 
     <artifactId>z-task-web</artifactId>
@@ -28,6 +28,20 @@
         <dependency>
             <groupId>io.github.yuku123</groupId>
             <artifactId>z-ctc-sso</artifactId>
+        </dependency>
+        <!-- 4A 板块资产自上报装配层: TaskAssetManifestProvider 声明「本板块有啥」,
+             实际上报由宿主 z.ctc.asset.enabled 闸门控制 (z-ctc 1.0.10) -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-ctc-asset-starter</artifactId>
+            <version>1.0.10</version>
+        </dependency>
+        <!-- 显式对齐 z-ctc-common 1.0.10: z-ctc-sso 1.0.5 传递的是 1.0.5 (无 spi.asset),
+             同深度最近者胜 → 不显式钉, asset SPI 编译不过 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-ctc-common</artifactId>
+            <version>1.0.10</version>
         </dependency>
         <dependency>
             <groupId>io.github.yuku123</groupId>
