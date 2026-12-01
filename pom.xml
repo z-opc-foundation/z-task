@@ -176,6 +176,20 @@
                 <artifactId>z-ctc-sso</artifactId>
                 <version>1.0.5</version>
             </dependency>
+            <!-- z-ctc-common 必须与 z-task-web 里的显式钉版（1.0.10）对齐。
+                 4A 板块资产自上报的 SPI（com.zifang.ctc.common.spi.asset.AssetManifestProvider）
+                 只存在于 z-ctc-common 1.0.10；z-task-web 直接钉 1.0.10 编译得过，
+                 但 z-task-admin 打 fat jar 时该依赖按传递解析被 fleet DM 压到 1.0.6，
+                 1.0.6 里没有这个 SPI ⇒ 运行期启动即崩
+                 NoClassDefFoundError: com/zifang/ctc/common/spi/asset/AssetManifestProvider。
+                 根因同上：不在 dependencyManagement 钉住就出混版本，
+                 而混版本是编译期看不见、只在启动时炸的那类（单测绿不拦）。
+                 注：1.0.10 只存在于共享 m2（Nexus 暂无），靠阶段0 install 写进去。 -->
+            <dependency>
+                <groupId>io.github.yuku123</groupId>
+                <artifactId>z-ctc-common</artifactId>
+                <version>1.0.10</version>
+            </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-meta-api</artifactId>
