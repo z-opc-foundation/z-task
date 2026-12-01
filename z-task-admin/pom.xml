@@ -36,6 +36,18 @@
             <artifactId>spring-boot-autoconfigure</artifactId>
         </dependency>
 
+        <!-- DataSourceTransactionManager（standalone 形态的事务管理器）
+             本仓 application.yml 排除了 DataSourceTransactionManagerAutoConfiguration
+             （数据源与 SqlSessionFactory 由 z-task-web TaskMyBatisConfig 手工装配），
+             而 z-task-core 1.0.2 起 TaskServiceImpl 注入 PlatformTransactionManager
+             ⇒ 不补这个 bean，standalone 启动即崩。
+             之前只靠 mybatis-plus 传递带 spring-jdbc（本类直接 import 它，
+             不该依赖传递 ⇒ 显式声明；版本由 floor 的 spring-boot-dependencies 管）。 -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
+
     <dependency>
         <groupId>io.github.yuku123</groupId>
         <artifactId>z-ext-spring-boot-starter</artifactId>
