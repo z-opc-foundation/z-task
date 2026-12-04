@@ -52,5 +52,13 @@
             <artifactId>z-meta-api</artifactId>
             <version>${z-meta.version}</version>
         </dependency>
+        <!-- ZMsgTaskNotifier（2026-12-04 自 z-opc 宿主平移进 web/notify）：
+             msg SPI 试点——任务完成经 z-msg-client 直发消息中心（AK 走环境变量 Z_MSG_CLIENT_API_KEY）。
+             开关 z.task.msg-notify.enabled（默认 true）。 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-msg-client</artifactId>
+            <version>1.2.5</version>
+        </dependency>
     </dependencies>
 </project>
