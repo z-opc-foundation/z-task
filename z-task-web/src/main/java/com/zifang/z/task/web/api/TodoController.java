@@ -12,8 +12,6 @@ import com.zifang.z.task.core.service.TodoItemService;
 import com.zifang.z.task.core.service.TodoProjectService;
 import com.zifang.z.task.core.service.TodoSpaceService;
 import com.zifang.z.task.core.service.dto.TodoProjectBundle;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -50,7 +48,6 @@ import java.util.Map;
  * @author z-task
  * @since 1.0.0
  */
-@Tag(name = "待办")
 @RestController("zTaskTodoController")
 @RequestMapping("/api/todo")
 public class TodoController {
@@ -114,7 +111,6 @@ public class TodoController {
 
     // ──── 项目 ────
 
-    @Operation(summary = "项目列表（我拥有的 + 我加入的）")
     @GetMapping("/projects")
     @BizApi(summary = "listProjects", description = "", tags = { "z-task" })
     public Result<TodoProjectBundle> listProjects(
@@ -125,7 +121,6 @@ public class TodoController {
                 todoProjectService.listBundle(requireUserId(request, token)));
     }
 
-    @Operation(summary = "新建项目")
     @PostMapping("/projects")
     @BizApi(summary = "createProject", description = "", tags = { "z-task" })
     public Result<TodoProject> createProject(
@@ -144,7 +139,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "取单个项目（owner 或成员可见）")
     @GetMapping("/projects/{id}")
     @BizApi(summary = "getProject", description = "", tags = { "z-task" })
     public Result<TodoProject> getProject(
@@ -159,7 +153,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "更新项目（仅 owner）")
     @PutMapping("/projects/{id}")
     @BizApi(summary = "updateProject", description = "", tags = { "z-task" })
     public Result<TodoProject> updateProject(
@@ -185,7 +178,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "删除项目（仅 owner，事项级联删除）")
     @DeleteMapping("/projects/{id}")
     @BizApi(summary = "deleteProject", description = "", tags = { "z-task" })
     public Result<Boolean> deleteProject(
@@ -201,7 +193,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "添加成员（仅 owner，自动转为 shared）")
     @PostMapping("/projects/{id}/members")
     @BizApi(summary = "addMember", description = "", tags = { "z-task" })
     public Result<TodoProject> addMember(
@@ -220,7 +211,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "移除成员（仅 owner）")
     @DeleteMapping("/projects/{id}/members/{userId}")
     @BizApi(summary = "removeMember", description = "", tags = { "z-task" })
     public Result<TodoProject> removeMember(
@@ -239,7 +229,6 @@ public class TodoController {
 
     // ──── 事项 ────
 
-    @Operation(summary = "事项视图查询")
     @GetMapping("/items")
     @BizApi(summary = "listItems", description = "", tags = { "z-task" })
     public Result<List<TodoItem>> listItems(
@@ -259,7 +248,6 @@ public class TodoController {
                 view, projectId, status, keyword));
     }
 
-    @Operation(summary = "新建事项（projectId 为空 = 收集箱）")
     @PostMapping("/items")
     @BizApi(summary = "createItem", description = "", tags = { "z-task" })
     public Result<TodoItem> createItem(
@@ -284,7 +272,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "更新事项")
     @PutMapping("/items/{id}")
     @BizApi(summary = "updateItem", description = "", tags = { "z-task" })
     public Result<TodoItem> updateItem(
@@ -310,7 +297,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "完成事项（记完成人与备注）")
     @PostMapping("/items/{id}/complete")
     @BizApi(summary = "completeItem", description = "", tags = { "z-task" })
     public Result<TodoItem> completeItem(
@@ -329,7 +315,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "重开事项（DONE → TODO）")
     @PostMapping("/items/{id}/reopen")
     @BizApi(summary = "reopenItem", description = "", tags = { "z-task" })
     public Result<TodoItem> reopenItem(
@@ -345,7 +330,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "调整排序（可同时换项目，projectId=0 表示移入收集箱）")
     @PostMapping("/items/{id}/reorder")
     @BizApi(summary = "reorderItem", description = "", tags = { "z-task" })
     public Result<TodoItem> reorderItem(
@@ -365,7 +349,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "批量调整排序/移动（拖拽落地；updates=[{id,sortOrder?,projectId?}]）")
     @PostMapping("/items/reorder-batch")
     @SuppressWarnings("unchecked")
     @BizApi(summary = "reorderItemsBatch", description = "", tags = { "z-task" })
@@ -388,7 +371,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "批量调整项目排序（侧栏拖拽；updates=[{id,sortOrder}]，仅 owner）")
     @PostMapping("/projects/reorder-batch")
     @SuppressWarnings("unchecked")
     @BizApi(summary = "reorderProjectsBatch", description = "", tags = { "z-task" })
@@ -411,7 +393,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "删除事项（创建人或项目 owner，子事项级联删除）")
     @DeleteMapping("/items/{id}")
     @BizApi(summary = "deleteItem", description = "", tags = { "z-task" })
     public Result<Boolean> deleteItem(
@@ -433,7 +414,6 @@ public class TodoController {
     // 写回事项」这一步必须落到 z-task —— 事项在那儿。
     // ⇒ z-team 侧派发成功后回调这两个端点完成绑定。
 
-    @Operation(summary = "标记事项已派发给 Agent 会话（由 z-team 回调）")
     @PostMapping("/items/{id}/dispatch-agent")
     @BizApi(summary = "markDispatched", description = "", tags = { "z-task" })
     public Result<TodoItem> markDispatched(
@@ -452,7 +432,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "取消派发绑定（由 z-team 回调；只解绑不删会话）")
     @PostMapping("/items/{id}/undispatch-agent")
     @BizApi(summary = "clearDispatch", description = "", tags = { "z-task" })
     public Result<TodoItem> clearDispatch(
@@ -470,7 +449,6 @@ public class TodoController {
 
     // ──── 项目空间（项目 = 服务器上一个文件夹） ────
 
-    @Operation(summary = "项目空间目录树")
     @GetMapping("/projects/{id}/space/tree")
     @BizApi(summary = "spaceTree", description = "", tags = { "z-task" })
     public Result<Map<String, Object>> spaceTree(
@@ -494,7 +472,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "读项目空间文件（相对路径）")
     @GetMapping("/projects/{id}/space/file")
     @BizApi(summary = "readSpaceFile", description = "", tags = { "z-task" })
     public Result<Map<String, Object>> readSpaceFile(
@@ -515,7 +492,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "写项目空间文件（相对路径；自动建父目录）")
     @PutMapping("/projects/{id}/space/file")
     @BizApi(summary = "writeSpaceFile", description = "", tags = { "z-task" })
     public Result<Map<String, Object>> writeSpaceFile(
@@ -542,7 +518,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "建项目空间目录（相对路径；递归创建）")
     @PostMapping("/projects/{id}/space/dir")
     @BizApi(summary = "mkdirSpace", description = "", tags = { "z-task" })
     public Result<Map<String, Object>> mkdirSpace(
@@ -567,7 +542,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "删项目空间文件/空目录（不递归删整棵树）")
     @DeleteMapping("/projects/{id}/space/file")
     @BizApi(summary = "deleteSpaceFile", description = "", tags = { "z-task" })
     public Result<Map<String, Object>> deleteSpaceFile(
@@ -589,7 +563,6 @@ public class TodoController {
         }
     }
 
-    @Operation(summary = "检索项目空间（文件名 + 文本内容）")
     @GetMapping("/projects/{id}/space/search")
     @BizApi(summary = "searchSpace", description = "", tags = { "z-task" })
     public Result<Map<String, Object>> searchSpace(

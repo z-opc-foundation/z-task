@@ -7,8 +7,6 @@ import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.task.core.domain.entity.Board;
 import com.zifang.z.task.core.service.BoardService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +31,6 @@ import java.util.List;
  *   <li>PUT /api/board/{id}/sort — 更新看板排序</li>
  * </ul>
  */
-@Tag(name = "看板管理")
 @RestController("zTaskBoardController")
 @RequestMapping("/api/board")
 public class BoardController {
@@ -60,7 +57,6 @@ public class BoardController {
      * @param projectId 项目 ID
      * @return 看板列表
      */
-    @Operation(summary = "按项目列看板")
     @GetMapping("/project")
     @BizApi(summary = "按项目列看板", description = "按项目列看板.", tags = { "z-task" })
     public Result<List<Board>> listByProject(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "项目 ID", position = BizParam.Position.QUERY) Long projectId) {
@@ -73,7 +69,6 @@ public class BoardController {
      * @param id 看板 ID
      * @return 看板详情
      */
-    @Operation(summary = "详情")
     @GetMapping
     @BizApi(summary = "查询看板详情", description = "查询看板详情.", tags = { "z-task" })
     public Result<Board> get(@RequestParam(required = false) @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "看板 ID", position = BizParam.Position.QUERY) Long id) {
@@ -91,7 +86,6 @@ public class BoardController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 创建后的看板
      */
-    @Operation(summary = "新建看板")
     @PostMapping
     @BizApi(summary = "新建看板", description = "新建看板.", tags = { "z-task" })
     public Result<Board> create(@RequestBody @BizParam(name = "board", type = BizField.FieldType.STRING, description = "看板实体", position = BizParam.Position.BODY) Board board, HttpServletRequest request) {
@@ -107,7 +101,6 @@ public class BoardController {
      * @param board 看板实体
      * @return 是否更新成功
      */
-    @Operation(summary = "更新看板")
     @PutMapping
     @BizApi(summary = "更新看板", description = "更新看板.", tags = { "z-task" })
     public Result<Boolean> update(@RequestBody @BizParam(name = "board", type = BizField.FieldType.STRING, description = "看板实体", position = BizParam.Position.BODY) Board board) {
@@ -121,7 +114,6 @@ public class BoardController {
      * @param id 看板 ID
      * @return 是否删除成功
      */
-    @Operation(summary = "删除看板")
     @DeleteMapping
     @BizApi(summary = "删除看板", description = "删除看板.", tags = { "z-task" })
     public Result<Boolean> delete(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "看板 ID", position = BizParam.Position.QUERY) Long id) {
@@ -135,7 +127,6 @@ public class BoardController {
      * @param sortOrder 新的排序值
      * @return 是否更新成功
      */
-    @Operation(summary = "更新排序")
     @PutMapping("/sort")
     @BizApi(summary = "更新看板排序", description = "更新看板排序.", tags = { "z-task" })
     public Result<Boolean> updateSort(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "看板 ID", position = BizParam.Position.QUERY) Long id, @RequestParam @BizParam(name = "sortOrder", type = BizField.FieldType.INTEGER, description = "新的排序值", position = BizParam.Position.QUERY) Long sortOrder) {

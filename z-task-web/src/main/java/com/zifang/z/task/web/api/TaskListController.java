@@ -7,8 +7,6 @@ import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.task.core.domain.entity.TaskList;
 import com.zifang.z.task.core.service.TaskListService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
@@ -35,7 +33,6 @@ import java.util.List;
  *   <li>PUT /api/task-list/sort?id={id}&sortOrder={n} — 更新任务列表排序</li>
  * </ul>
  */
-@Tag(name = "任务列表")
 @RestController("zTaskTaskListController")
 @RequestMapping("/api/task-list")
 public class TaskListController {
@@ -62,7 +59,6 @@ public class TaskListController {
      * @param boardId 看板 ID
      * @return 该看板下的任务列表
      */
-    @Operation(summary = "按看板列任务列表")
     @GetMapping("/board")
     @BizApi(summary = "按看板列任务列表", description = "按看板列任务列表.", tags = { "z-task" })
     public Result<List<TaskList>> listByBoard(@RequestParam @BizParam(name = "boardId", type = BizField.FieldType.INTEGER, description = "看板 ID", position = BizParam.Position.QUERY) Long boardId) {
@@ -73,7 +69,6 @@ public class TaskListController {
      * 按 listId 列出 (FE makeApi('task-list').list 友好别名).
      * <p>{@code GET /api/task-list/list?listId=1} — 单条 listId 时返回单条;不带参数时列出全部.</p>
      */
-    @Operation(summary = "按 listId 列出 (makeApi 友好)")
     @GetMapping("/list")
     @BizApi(summary = "按 listId 列出 (FE makeApi('task-list').list 友好别名)", description = "按 listId 列出 (FE makeApi('task-list').list 友好别名). GET /api/task-list/list?listId=1 — 单条 listId 时返回单条;不带参数时列出全部.", tags = { "z-task" })
     public Result<List<TaskList>> listByListIdAlias(
@@ -90,7 +85,6 @@ public class TaskListController {
      * 分页列出所有任务列表 (FE makeApi('task-list').page 友好别名).
      * <p>{@code GET /api/task-list/page?pageNum=1&pageSize=20}</p>
      */
-    @Operation(summary = "分页列出 (makeApi 友好)")
     @GetMapping("/page")
     @BizApi(summary = "分页列出所有任务列表 (FE makeApi('task-list').page 友好别名)", description = "分页列出所有任务列表 (FE makeApi('task-list').page 友好别名). GET /api/task-list/page?pageNum=1&pageSize=20", tags = { "z-task" })
     public Result<com.baomidou.mybatisplus.core.metadata.IPage<TaskList>> pageAlias(
@@ -109,7 +103,6 @@ public class TaskListController {
      * @param id 任务列表 ID
      * @return 任务列表详情
      */
-    @Operation(summary = "详情")
     @GetMapping
     @BizApi(summary = "查询任务列表详情", description = "查询任务列表详情.", tags = { "z-task" })
     public Result<TaskList> get(@RequestParam(required = false) @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务列表 ID", position = BizParam.Position.QUERY) Long id) {
@@ -126,7 +119,6 @@ public class TaskListController {
      * @param request  HTTP 请求, 用于提取当前用户
      * @return 创建后的任务列表
      */
-    @Operation(summary = "新建任务列表")
     @PostMapping
     @BizApi(summary = "新建任务列表", description = "新建任务列表.", tags = { "z-task" })
     public Result<TaskList> create(@RequestBody @BizParam(name = "taskList", type = BizField.FieldType.STRING, description = "任务列表实体", position = BizParam.Position.BODY) TaskList taskList, HttpServletRequest request) {
@@ -139,7 +131,6 @@ public class TaskListController {
      * @param taskList 任务列表实体
      * @return 是否更新成功
      */
-    @Operation(summary = "更新任务列表")
     @PutMapping
     @BizApi(summary = "更新任务列表", description = "更新任务列表.", tags = { "z-task" })
     public Result<Boolean> update(@RequestBody @BizParam(name = "taskList", type = BizField.FieldType.STRING, description = "任务列表实体", position = BizParam.Position.BODY) TaskList taskList) {
@@ -152,7 +143,6 @@ public class TaskListController {
      * @param id 任务列表 ID
      * @return 是否删除成功
      */
-    @Operation(summary = "删除任务列表")
     @DeleteMapping
     @BizApi(summary = "删除任务列表", description = "删除任务列表.", tags = { "z-task" })
     public Result<Boolean> delete(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务列表 ID", position = BizParam.Position.QUERY) Long id) {
@@ -166,7 +156,6 @@ public class TaskListController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 是否归档成功
      */
-    @Operation(summary = "归档任务列表")
     @PutMapping("/archive")
     @BizApi(summary = "归档任务列表", description = "归档任务列表.", tags = { "z-task" })
     public Result<Boolean> archive(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务列表 ID", position = BizParam.Position.QUERY) Long id, HttpServletRequest request) {
@@ -180,7 +169,6 @@ public class TaskListController {
      * @param sortOrder 新的排序值
      * @return 是否更新成功
      */
-    @Operation(summary = "更新排序")
     @PutMapping("/sort")
     @BizApi(summary = "更新任务列表排序", description = "更新任务列表排序.", tags = { "z-task" })
     public Result<Boolean> updateSort(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务列表 ID", position = BizParam.Position.QUERY) Long id, @RequestParam @BizParam(name = "sortOrder", type = BizField.FieldType.INTEGER, description = "新的排序值", position = BizParam.Position.QUERY) Integer sortOrder) {

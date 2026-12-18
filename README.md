@@ -14,7 +14,7 @@
 | 字段 | 值 |
 |------|-----|
 | **仓库** | `z-task`（`git@github.com:z-opc-foundation/z-task.git`，分支 `main`） |
-| **Maven 坐标** | `io.github.yuku123:z-task:1.0.1`（根 POM `packaging=pom`；**没有 `<revision>` 属性**，版本是直写的 `<version>1.0.1</version>`，三个子模块的 parent 逐字同一面值） |
+| **Maven 坐标** | `io.github.yuku123:z-task:1.0.2`（根 POM `packaging=pom`；**没有 `<revision>` 属性**，版本是直写的 `<version>1.0.2</version>`，三个子模块的 parent 逐字同一面值） |
 | **父项目** | `io.github.yuku123:z-boot-parent:1.2.6`（`<relativePath/>` 留空，parent 在 repo1 不在磁盘）；父链自带第三方地板与兄弟仓权威表 |
 | **Maven Central** | 已发布（2026-09-30 实测 200）：`z-task:1.0.0`（pom）、`z-task-core:1.0.0`、`z-task-web:1.0.0`（pom + jar 均可拉）；未发布（2026-09-30 实测 404）：`z-task-admin`、`z-task-frontend` |
 | **默认端口** | `8082`（`server.port`，`server.servlet.context-path: /`）· Docker 容器内 `8080` · 前端 Vite dev `3009`（`_frontend/z-task-suit/vite.config.js`） |
@@ -23,7 +23,7 @@
 | **最近更新** | 2026-10-20 |
 
 中央消费方实测：`z-opc/pom.xml` 的 dependencyManagement 已把 `z-task-core` / `z-task-web` 指向
-`io.github.yuku123:*:1.0.1`，`z-opc/z-opcs-bridge`、`z-opc/bootstraps/z-opc-main-starter` 直接依赖这两件；
+`io.github.yuku123:*:1.0.2`，`z-opc/z-opcs-bridge`、`z-opc/bootstraps/z-opc-main-starter` 直接依赖这两件；
 `z-task-admin` 从该列删除（本仓 central profile 的 `excludeArtifacts` 也把它排除出 bundle）。
 
 ---
@@ -65,7 +65,7 @@ z-task/
 ```
 
 - **不参与发布的两格**：`z-task-admin` 只有 `SpringApplication` 主类，`spring-boot-maven-plugin` 的
-  repackage 不带 classifier，产物是执行 fat jar（实测 `z-task-admin/target/z-task-admin-1.0.1.jar`，
+  repackage 不带 classifier，产物是执行 fat jar（实测 `z-task-admin/target/z-task-admin-1.0.2.jar`，
   约 69 MB），不是别仓可引的库件 → 根 POM central profile 的 `excludeArtifacts` 点名排除。
   `_frontend` 已整模块移出 reactor（`_frontend/pom.xml` 要下载 nodejs，产物早已提交到
   `z-task-web/src/main/resources/static`）。
@@ -149,7 +149,7 @@ mvn clean install -DskipTests
 
 ```bash
 # 方式一：跑 reactor 里 repackage 出的执行 fat jar（无 classifier）
-java -jar z-task-admin/target/z-task-admin-1.0.1.jar
+java -jar z-task-admin/target/z-task-admin-1.0.2.jar
 
 # 方式二：Maven 插件直接跑
 mvn -pl z-task-admin spring-boot:run
@@ -324,7 +324,7 @@ service token。已从 `sso.exclude-paths` 移除 `/api/sync-user/**`，旧「�
 | 面值 / 提交 | 内容 |
 |-------------|------|
 | —— · `1f37340` | 启动模块 `z-task-starter` 改名 `z-task-admin`（模块划分对齐组织规范）；本 README 中所有启动模块路径已同步 |
-| `1.0.1` · `44f55fc` | 坐标换 `io.github.yuku123:z-task:1.0.1`（原 `com.zifang:z-task:1.0.1-SNAPSHOT`），补 central 发布通道（flatten(oss) 常开 + `excludeArtifacts z-task-starter`），`z-task`/`z-task-core`/`z-task-web` 三件上中央；Java 包名保持 `com.zifang.*` |
+| `1.0.1` · `44f55fc` | 坐标换 `io.github.yuku123:z-task:1.0.2`（原 `com.zifang:z-task:1.0.1-SNAPSHOT`），补 central 发布通道（flatten(oss) 常开 + `excludeArtifacts z-task-starter`），`z-task`/`z-task-core`/`z-task-web` 三件上中央；Java 包名保持 `com.zifang.*` |
 | —— · `6661606` | 消费入口抬到 `z-boot-parent:1.2.4`（Spring Boot 随之回到 2.7.18，此前 README/文档写的 2.7.12 已失效） |
 | —— · `c2e0e9d` | 消费入口从悬空的 `com.zifang:z-opc` 换成 `io.github.yuku123:z-boot-parent:1.2.4`，删除四个死属性（`z-boot.version` / `z-ctc.version` / `knife4j.version` / `java.version`） |
 | `2026-09-24` · `394fcf7` | 对齐 z-boot 家族标准架构：配置去明文凭证改环境变量、删除死配置 `spring.datasource`、`TaskController` 迁移到 `api/` + Req/Resp DTO、SQL 三方漂移收口为权威 `schema.sql`、补 37 例决策层单测 |

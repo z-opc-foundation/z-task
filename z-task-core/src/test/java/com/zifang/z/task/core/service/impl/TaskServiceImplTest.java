@@ -101,6 +101,8 @@ class TaskServiceImplTest {
             }
             return null;
         });
+        assigneeMapper.put("selectOne", args ->
+                assigneeStore.isEmpty() ? null : assigneeStore.values().iterator().next());
         assigneeMapper.put("insert", args -> {
             TaskAssignee a = (TaskAssignee) args[0];
             assigneeStore.put(a.getTaskId() + "|" + a.getUserId(), a);

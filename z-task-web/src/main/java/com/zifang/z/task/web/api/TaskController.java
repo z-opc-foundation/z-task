@@ -9,8 +9,6 @@ import com.zifang.z.task.core.domain.entity.Task;
 import com.zifang.z.task.core.service.TaskService;
 import com.zifang.z.task.web.api.request.TaskReq;
 import com.zifang.z.task.web.api.response.TaskResp;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.BeanUtils;
@@ -39,7 +37,6 @@ import java.util.stream.Collectors;
  *   <li>POST /api/task/reopen — 重新打开任务</li>
  * </ul>
  */
-@Tag(name = "任务管理")
 @RestController("zTaskTaskController")
 @RequestMapping("/api/task")
 public class TaskController {
@@ -73,7 +70,6 @@ public class TaskController {
      * @param listId 任务列表 ID
      * @return 任务列表
      */
-    @Operation(summary = "任务列表（按列表）")
     @GetMapping("/list")
     @BizApi(summary = "任务列表 (按任务列表)", description = "任务列表 (按任务列表).", tags = { "z-task" })
     public Result<List<TaskResp>> listByList(@RequestParam @BizParam(name = "listId", type = BizField.FieldType.INTEGER, description = "任务列表 ID", position = BizParam.Position.QUERY) Long listId) {
@@ -87,7 +83,6 @@ public class TaskController {
      * @param projectId 项目 ID
      * @return 任务列表
      */
-    @Operation(summary = "任务列表（按项目）")
     @GetMapping("/project/list")
     @BizApi(summary = "任务列表 (按项目)", description = "任务列表 (按项目).", tags = { "z-task" })
     public Result<List<TaskResp>> listByProject(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "项目 ID", position = BizParam.Position.QUERY) Long projectId) {
@@ -102,7 +97,6 @@ public class TaskController {
      * @param assignee 负责人用户 ID (与 userId 等价的兼容参数)
      * @return 任务列表
      */
-    @Operation(summary = "任务列表（按负责人）")
     @GetMapping("/assignee/list")
     @BizApi(summary = "任务列表 (按负责人)", description = "任务列表 (按负责人).", tags = { "z-task" })
     public Result<List<TaskResp>> listByAssignee(
@@ -126,7 +120,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 创建后的任务
      */
-    @Operation(summary = "创建任务")
     @PostMapping
     @BizApi(summary = "创建任务", description = "创建任务.", tags = { "z-task" })
     public Result<TaskResp> create(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "任务请求体", position = BizParam.Position.BODY) TaskReq req, HttpServletRequest request) {
@@ -144,7 +137,6 @@ public class TaskController {
      * @param request      HTTP 请求, 用于提取当前用户
      * @return 是否移动成功
      */
-    @Operation(summary = "移动任务（拖拽）")
     @PutMapping("/move")
     @BizApi(summary = "移动任务 (拖拽)", description = "移动任务 (拖拽).", tags = { "z-task" })
     public Result<Boolean> move(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId,
@@ -163,7 +155,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前操作人
      * @return 是否添加成功
      */
-    @Operation(summary = "添加执行者")
     @PostMapping("/assignees/add")
     @BizApi(summary = "添加执行者", description = "添加执行者.", tags = { "z-task" })
     public Result<Boolean> addAssignee(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId,
@@ -180,7 +171,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前操作人
      * @return 是否移除成功
      */
-    @Operation(summary = "移除执行者")
     @PostMapping("/assignees/remove")
     @BizApi(summary = "移除执行者", description = "移除执行者.", tags = { "z-task" })
     public Result<Boolean> removeAssignee(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId,
@@ -196,7 +186,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 是否完成成功
      */
-    @Operation(summary = "完成任务")
     @PostMapping("/complete")
     @BizApi(summary = "完成任务", description = "完成任务.", tags = { "z-task" })
     public Result<Boolean> complete(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId, HttpServletRequest request) {
@@ -210,7 +199,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 是否重新打开成功
      */
-    @Operation(summary = "重新打开任务")
     @PostMapping("/reopen")
     @BizApi(summary = "重新打开任务", description = "重新打开任务.", tags = { "z-task" })
     public Result<Boolean> reopen(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId, HttpServletRequest request) {
@@ -225,7 +213,6 @@ public class TaskController {
      * @param id 任务 ID
      * @return 任务
      */
-    @Operation(summary = "任务详情")
     @GetMapping("/{id}")
     @BizApi(summary = "任务详情", description = "任务详情.", tags = { "z-task" })
     public Result<TaskResp> detail(@PathVariable("id") Long id) {
@@ -240,7 +227,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 更新后的任务
      */
-    @Operation(summary = "编辑任务")
     @PutMapping("/{id}")
     @BizApi(summary = "编辑任务", description = "编辑任务（字段留空=不修改）.", tags = { "z-task" })
     public Result<TaskResp> update(@PathVariable("id") Long id,
@@ -258,7 +244,6 @@ public class TaskController {
      * @param taskId 父任务 ID
      * @return 直接子任务列表
      */
-    @Operation(summary = "子任务列表")
     @GetMapping("/children")
     @BizApi(summary = "子任务列表", description = "子任务列表.", tags = { "z-task" })
     public Result<List<TaskResp>> children(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "父任务 ID", position = BizParam.Position.QUERY) Long taskId) {
@@ -273,7 +258,6 @@ public class TaskController {
      * @param projectId   工作空间 ID（可选）
      * @return 任务列表
      */
-    @Operation(summary = "产品视角任务列表")
     @GetMapping("/by-product")
     @BizApi(summary = "产品视角任务列表", description = "按产品编码查任务（projectId 可选）.", tags = { "z-task" })
     public Result<List<TaskResp>> listByProduct(
@@ -290,7 +274,6 @@ public class TaskController {
      * @param projectId 工作空间 ID
      * @return 产品编码列表
      */
-    @Operation(summary = "工作空间产品清单")
     @GetMapping("/products")
     @BizApi(summary = "工作空间产品清单", description = "工作空间引入的产品清单.", tags = { "z-task" })
     public Result<List<String>> products(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "工作空间 ID", position = BizParam.Position.QUERY) Long projectId) {
@@ -303,7 +286,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 顶层任务列表
      */
-    @Operation(summary = "我的顶层大任务")
     @GetMapping("/top/list")
     @BizApi(summary = "我的顶层大任务", description = "我的顶层大任务.", tags = { "z-task" })
     public Result<List<TaskResp>> topList(HttpServletRequest request) {
@@ -319,7 +301,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 更新后的任务
      */
-    @Operation(summary = "任务阶段流转")
     @PutMapping("/phase")
     @BizApi(summary = "任务阶段流转", description = "全链路阶段流转.", tags = { "z-task" })
     public Result<TaskResp> updatePhase(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.INTEGER, description = "任务 ID", position = BizParam.Position.QUERY) Long taskId,
@@ -335,7 +316,6 @@ public class TaskController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 是否删除成功
      */
-    @Operation(summary = "删除任务")
     @DeleteMapping("/{id}")
     @BizApi(summary = "删除任务", description = "删除任务（有子任务时拒绝）.", tags = { "z-task" })
     public Result<Boolean> delete(@PathVariable("id") Long id, HttpServletRequest request) {

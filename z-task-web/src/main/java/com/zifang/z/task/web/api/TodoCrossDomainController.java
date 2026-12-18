@@ -7,8 +7,6 @@ import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.task.core.integration.team.RemoteTeamClient;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,7 +50,6 @@ import java.util.Map;
  * @author z-task
  * @since 1.0.0
  */
-@Tag(name = "待办-跨域能力代理")
 @RestController("zTaskTodoCrossDomainController")
 @RequestMapping("/api/todo/cross")
 public class TodoCrossDomainController {
@@ -62,7 +59,6 @@ public class TodoCrossDomainController {
 
     /* ────────────────────────── 个人笔记 ────────────────────────── */
 
-    @Operation(summary = "笔记树（代理 z-team）")
     @GetMapping("/notes/tree")
     @BizApi(summary = "noteTree", description = "", tags = { "z-task" })
     public Result<Object> noteTree(@RequestParam(required = false, defaultValue = "") @BizParam(name = "token", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String token,
@@ -76,7 +72,6 @@ public class TodoCrossDomainController {
         }
     }
 
-    @Operation(summary = "笔记详情（代理 z-team）")
     @GetMapping("/notes/{id}")
     @BizApi(summary = "noteDetail", description = "", tags = { "z-task" })
     public Result<Object> noteDetail(@PathVariable @BizParam(name = "id", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String id,
@@ -92,7 +87,6 @@ public class TodoCrossDomainController {
         }
     }
 
-    @Operation(summary = "更新笔记（代理 z-team）")
     @PutMapping("/notes/{id}")
     @BizApi(summary = "updateNote", description = "", tags = { "z-task" })
     public Result<Object> updateNote(@PathVariable @BizParam(name = "id", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String id,
@@ -109,7 +103,6 @@ public class TodoCrossDomainController {
         }
     }
 
-    @Operation(summary = "收藏夹（代理 z-team）")
     @GetMapping("/notes/favorites")
     @BizApi(summary = "noteFavorites", description = "", tags = { "z-task" })
     public Result<Object> noteFavorites(@RequestParam(required = false, defaultValue = "") @BizParam(name = "token", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String token,
@@ -123,7 +116,6 @@ public class TodoCrossDomainController {
         }
     }
 
-    @Operation(summary = "收藏笔记（代理 z-team）")
     @PostMapping("/notes/{id}/favorite")
     @BizApi(summary = "favoriteNote", description = "", tags = { "z-task" })
     public Result<Object> favoriteNote(@PathVariable @BizParam(name = "id", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String id,
@@ -139,7 +131,6 @@ public class TodoCrossDomainController {
         }
     }
 
-    @Operation(summary = "取消收藏（代理 z-team）")
     @PostMapping("/notes/{id}/unfavorite")
     @BizApi(summary = "unfavoriteNote", description = "", tags = { "z-task" })
     public Result<Object> unfavoriteNote(@PathVariable @BizParam(name = "id", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String id,
@@ -155,7 +146,6 @@ public class TodoCrossDomainController {
         }
     }
 
-    @Operation(summary = "分享笔记（代理 z-team）")
     @PostMapping("/notes/{id}/share")
     @BizApi(summary = "shareNote", description = "", tags = { "z-task" })
     public Result<Object> shareNote(@PathVariable @BizParam(name = "id", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String id,
@@ -173,7 +163,6 @@ public class TodoCrossDomainController {
 
     /* ────────────────────────── 个人 Agent ────────────────────────── */
 
-    @Operation(summary = "个人 Agent 列表（代理 z-team）")
     @GetMapping("/agents")
     @BizApi(summary = "personalAgents", description = "", tags = { "z-task" })
     public Result<Object> personalAgents(@RequestParam(required = false, defaultValue = "") @BizParam(name = "token", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String token,
@@ -189,7 +178,6 @@ public class TodoCrossDomainController {
 
     /* ────────────────────────── 员工搜索 ────────────────────────── */
 
-    @Operation(summary = "员工目录搜索（代理 z-team）")
     @GetMapping("/staff")
     @BizApi(summary = "searchStaff", description = "", tags = { "z-task" })
     public Result<Object> searchStaff(@RequestParam(required = false, defaultValue = "") @BizParam(name = "keyword", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String keyword,
@@ -209,7 +197,6 @@ public class TodoCrossDomainController {
 
     /* ────────────────────────── 群聊场景 ────────────────────────── */
 
-    @Operation(summary = "群聊场景实例列表（代理 z-team）")
     @GetMapping("/scenarios")
     @BizApi(summary = "scenarioInstances", description = "", tags = { "z-task" })
     public Result<Object> scenarioInstances(@RequestParam(required = false, defaultValue = "") @BizParam(name = "createTimeStart", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String createTimeStart,
@@ -227,7 +214,6 @@ public class TodoCrossDomainController {
 
     /* ────────────────────────── 图片上传 ────────────────────────── */
 
-    @Operation(summary = "图片上传（代理 z-team）")
     @PostMapping("/images")
     @BizApi(summary = "uploadImage", description = "", tags = { "z-task" })
     public Result<Object> uploadImage(@RequestParam("file") @BizParam(name = "file", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) MultipartFile file,

@@ -7,8 +7,6 @@ import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.task.core.domain.entity.ProjectMember;
 import com.zifang.z.task.core.service.ProjectMemberService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
@@ -30,7 +28,6 @@ import java.util.List;
  *   <li>DELETE /api/project-member/project/user?projectId={projectId}&userId={userId} — 移除项目成员</li>
  * </ul>
  */
-@Tag(name = "项目成员")
 @RestController("zTaskProjectMemberController")
 @RequestMapping("/api/project-member")
 public class ProjectMemberController {
@@ -57,7 +54,6 @@ public class ProjectMemberController {
      * @param userId 用户 ID
      * @return 该用户参与的项目 ID 列表
      */
-    @Operation(summary = "按用户查所有项目 ID")
     @GetMapping("/user/projects")
     @BizApi(summary = "按用户查所有项目 ID", description = "按用户查所有项目 ID.", tags = { "z-task" })
     public Result<List<Long>> projectsByUser(@RequestParam @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户 ID", position = BizParam.Position.QUERY) String userId) {
@@ -71,7 +67,6 @@ public class ProjectMemberController {
      * @param userId    用户 ID
      * @return 项目成员详情
      */
-    @Operation(summary = "项目成员详情")
     @GetMapping("/project/user")
     @BizApi(summary = "查询项目成员详情", description = "查询项目成员详情.", tags = { "z-task" })
     public Result<ProjectMember> getMember(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "项目 ID", position = BizParam.Position.QUERY) Long projectId, @RequestParam @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户 ID", position = BizParam.Position.QUERY) String userId) {
@@ -86,7 +81,6 @@ public class ProjectMemberController {
      * @param role      角色
      * @return 是否添加成功
      */
-    @Operation(summary = "添加项目成员")
     @PostMapping("/project/user/role")
     @BizApi(summary = "添加项目成员", description = "添加项目成员.", tags = { "z-task" })
     public Result<Boolean> add(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "项目 ID", position = BizParam.Position.QUERY) Long projectId,
@@ -102,7 +96,6 @@ public class ProjectMemberController {
      * @param userId    用户 ID
      * @return 是否移除成功
      */
-    @Operation(summary = "移除项目成员")
     @DeleteMapping("/project/user")
     @BizApi(summary = "移除项目成员", description = "移除项目成员.", tags = { "z-task" })
     public Result<Boolean> remove(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "项目 ID", position = BizParam.Position.QUERY) Long projectId, @RequestParam @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户 ID", position = BizParam.Position.QUERY) String userId) {

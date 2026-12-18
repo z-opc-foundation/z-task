@@ -9,8 +9,6 @@ import com.zifang.z.task.core.service.ProjectBizService;
 import com.zifang.z.task.core.service.dto.ProjectDTO;
 import com.zifang.z.task.web.api.request.ProjectReq;
 import com.zifang.z.task.web.api.response.ProjectResp;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.BeanUtils;
@@ -34,7 +32,6 @@ import java.util.stream.Collectors;
  *   <li>PUT /api/project/{projectId}/archive — 归档项目</li>
  * </ul>
  */
-@Tag(name = "项目管理")
 @RestController("zTaskProjectController")
 @RequestMapping("/api/project")
 public class ProjectController {
@@ -59,7 +56,6 @@ public class ProjectController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 当前用户参与的项目列表
      */
-    @Operation(summary = "获取当前用户参与的项目")
     @GetMapping("/user/list")
     @BizApi(summary = "获取当前用户参与的项目", description = "获取当前用户参与的项目.", tags = { "z-task" })
     public Result<List<ProjectResp>> listByUser(HttpServletRequest request) {
@@ -75,7 +71,6 @@ public class ProjectController {
      * @param request HTTP 请求, 用于提取当前用户
      * @return 创建后的项目
      */
-    @Operation(summary = "创建项目")
     @PostMapping
     @BizApi(summary = "创建项目", description = "创建项目.", tags = { "z-task" })
     public Result<ProjectResp> create(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "项目创建请求", position = BizParam.Position.BODY) ProjectReq req, HttpServletRequest request) {
@@ -92,7 +87,6 @@ public class ProjectController {
      * @param request   HTTP 请求, 用于提取当前用户
      * @return 更新后的项目
      */
-    @Operation(summary = "更新项目")
     @PutMapping
     @BizApi(summary = "更新项目", description = "更新项目.", tags = { "z-task" })
     public Result<ProjectResp> update(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "项目 ID", position = BizParam.Position.QUERY) Long projectId, @RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "项目更新请求", position = BizParam.Position.BODY) ProjectReq req, HttpServletRequest request) {
@@ -109,7 +103,6 @@ public class ProjectController {
      * @param request   HTTP 请求, 用于提取当前用户
      * @return 是否归档成功
      */
-    @Operation(summary = "归档项目")
     @PutMapping("/archive")
     @BizApi(summary = "归档项目", description = "归档项目.", tags = { "z-task" })
     public Result<Boolean> archive(@RequestParam @BizParam(name = "projectId", type = BizField.FieldType.INTEGER, description = "项目 ID", position = BizParam.Position.QUERY) Long projectId, HttpServletRequest request) {

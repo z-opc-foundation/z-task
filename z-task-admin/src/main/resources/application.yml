@@ -109,12 +109,6 @@ sso:
     - /**
   login-url: /login
 
-# Knife4j (z-boot-web-starter 自带 knife4j-openapi3)
-knife4j:
-  enable: true
-  setting:
-    language: zh_cn
-
 # Logging (log4j2, z-boot-web-starter 默认)
 logging:
   level:

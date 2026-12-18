@@ -7,8 +7,6 @@ import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.task.core.domain.entity.SyncUser;
 import com.zifang.z.task.core.service.SyncUserService;
 import com.zifang.z.task.web.security.NoLogin;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,7 +30,6 @@ import org.springframework.web.bind.annotation.*;
  *   <li>POST /api/sync-user/sync — 同步或更新用户 (写库)</li>
  * </ul>
  */
-@Tag(name = "用户同步")
 @NoLogin
 @RestController("zTaskSyncUserController")
 @RequestMapping("/api/sync-user")
@@ -47,7 +44,6 @@ public class SyncUserController {
      * @param userId 用户 ID
      * @return 同步用户记录
      */
-    @Operation(summary = "按 userId 查")
     @GetMapping
     @BizApi(summary = "按 userId 查询同步用户", description = "按 userId 查询同步用户.", tags = { "z-task" })
     public Result<SyncUser> getByUserId(@RequestParam @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户 ID", position = BizParam.Position.QUERY) String userId) {
@@ -60,7 +56,6 @@ public class SyncUserController {
      * @param syncUser 同步用户实体
      * @return 是否同步成功
      */
-    @Operation(summary = "同步或更新用户")
     @PostMapping("/sync")
     @BizApi(summary = "同步或更新用户", description = "同步或更新用户.", tags = { "z-task" })
     public Result<Boolean> sync(@RequestBody @BizParam(name = "syncUser", type = BizField.FieldType.STRING, description = "同步用户实体", position = BizParam.Position.BODY) SyncUser syncUser) {
