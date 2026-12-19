@@ -1,6 +1,7 @@
 package com.zifang.z.task.core.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.zifang.util.core.lang.NumberUtil;
 import com.zifang.util.json.JsonUtil;
 import com.zifang.z.meta.api.annotation.BizMethod;
 import com.zifang.z.task.core.domain.entity.TodoItem;
@@ -48,19 +49,11 @@ public class TodoItemService {
     private TodoProjectService todoProjectService;
 
     private static Long toLong(Object value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Long.valueOf(String.valueOf(value));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return NumberUtil.toLongOrNull(value);
     }
 
     private static Integer toInteger(Object value) {
-        Long v = toLong(value);
-        return v == null ? null : v.intValue();
+        return NumberUtil.toIntOrNull(value);
     }
 
     private static String normalizePriority(String priority) {

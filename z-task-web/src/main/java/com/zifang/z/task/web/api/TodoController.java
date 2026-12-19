@@ -1,6 +1,8 @@
 package com.zifang.z.task.web.api;
 
 import com.zifang.ctc.sso.model.UserInfo;
+import com.zifang.util.core.lang.NumberUtil;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.util.core.meta.BaseStatusCode;
 import com.zifang.util.core.meta.Result;
 import com.zifang.z.meta.api.annotation.BizApi;
@@ -90,23 +92,15 @@ public class TodoController {
     }
 
     private static String str(Object value) {
-        return value == null ? null : String.valueOf(value);
+        return StringUtil.toString(value);
     }
 
     private static Long longOrNull(Object value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Long.valueOf(String.valueOf(value));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return NumberUtil.toLongOrNull(value);
     }
 
     private static Integer intOrNull(Object value) {
-        Long v = longOrNull(value);
-        return v == null ? null : v.intValue();
+        return NumberUtil.toIntOrNull(value);
     }
 
     // ──── 项目 ────

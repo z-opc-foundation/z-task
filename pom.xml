@@ -144,6 +144,21 @@
                  ⚠ 直接条目是**整条替换**，但这条没有可丢的 exclusion：Boot 的受管项里 snakeyaml
                  本来就不带 exclusion（14 条带 exclusion 的是 httpclient/mysql/quartz 那一族）。 -->
             <dependency>
+                <groupId>io.github.yuku123</groupId>
+                <artifactId>z-util-core</artifactId>
+                <version>1.2.15</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.yuku123</groupId>
+                <artifactId>z-util-parser-json</artifactId>
+                <version>1.2.15</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.yuku123</groupId>
+                <artifactId>z-util-dsl-kernel</artifactId>
+                <version>1.2.15</version>
+            </dependency>
+            <dependency>
                 <groupId>org.yaml</groupId>
                 <artifactId>snakeyaml</artifactId>
                 <version>2.0</version>
