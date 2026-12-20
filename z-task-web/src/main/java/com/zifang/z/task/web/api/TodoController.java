@@ -91,9 +91,6 @@ public class TodoController {
         return uid;
     }
 
-    private static String str(Object value) {
-        return StringUtil.toString(value);
-    }
 
     private static Long longOrNull(Object value) {
         return NumberUtil.toLongOrNull(value);
@@ -125,9 +122,9 @@ public class TodoController {
         try {
             return Result.success(todoProjectService.create(
                     requireUserId(request, token),
-                    str(body.get("title")),
-                    str(body.get("icon")),
-                    str(body.get("visibility"))));
+                    StringUtil.toString(body.get("title")),
+                    StringUtil.toString(body.get("icon")),
+                    StringUtil.toString(body.get("visibility"))));
         } catch (IllegalArgumentException e) {
             return Result.error(BaseStatusCode.PARAM_VALID_EXCEPTION, e.getMessage());
         }
@@ -161,12 +158,12 @@ public class TodoController {
             // 否则前端传了被静默丢弃，保存列配置永远不生效。
             return Result.success(todoProjectService.update(
                     requireUserId(request, token), id,
-                    str(body.get("title")),
-                    str(body.get("icon")),
-                    str(body.get("description")),
-                    str(body.get("visibility")),
+                    StringUtil.toString(body.get("title")),
+                    StringUtil.toString(body.get("icon")),
+                    StringUtil.toString(body.get("description")),
+                    StringUtil.toString(body.get("visibility")),
                     sortOrder,
-                    str(body.get("extraInfo"))));
+                    StringUtil.toString(body.get("extraInfo"))));
         } catch (IllegalArgumentException e) {
             return Result.error(BaseStatusCode.PARAM_VALID_EXCEPTION, e.getMessage());
         }
@@ -198,8 +195,8 @@ public class TodoController {
         try {
             return Result.success(todoProjectService.addMember(
                     requireUserId(request, token), id,
-                    str(body.get("userId")),
-                    str(body.get("userName"))));
+                    StringUtil.toString(body.get("userId")),
+                    StringUtil.toString(body.get("userName"))));
         } catch (IllegalArgumentException e) {
             return Result.error(BaseStatusCode.PARAM_VALID_EXCEPTION, e.getMessage());
         }
@@ -253,11 +250,11 @@ public class TodoController {
             return Result.success(todoItemService.create(
                     requireUserId(request, token),
                     longOrNull(body.get("projectId")),
-                    str(body.get("title")),
-                    str(body.get("detail")),
-                    str(body.get("priority")),
-                    str(body.get("dueDate")),
-                    str(body.get("assigneeUserId")),
+                    StringUtil.toString(body.get("title")),
+                    StringUtil.toString(body.get("detail")),
+                    StringUtil.toString(body.get("priority")),
+                    StringUtil.toString(body.get("dueDate")),
+                    StringUtil.toString(body.get("assigneeUserId")),
                     body.get("tags"),
                     body.get("links"),
                     longOrNull(body.get("parentId"))));
@@ -277,12 +274,12 @@ public class TodoController {
         try {
             return Result.success(todoItemService.update(
                     requireUserId(request, token), id,
-                    str(body.get("title")),
-                    str(body.get("detail")),
-                    str(body.get("priority")),
-                    str(body.get("dueDate")),
-                    str(body.get("status")),
-                    str(body.get("assigneeUserId")),
+                    StringUtil.toString(body.get("title")),
+                    StringUtil.toString(body.get("detail")),
+                    StringUtil.toString(body.get("priority")),
+                    StringUtil.toString(body.get("dueDate")),
+                    StringUtil.toString(body.get("status")),
+                    StringUtil.toString(body.get("assigneeUserId")),
                     body.get("tags"),
                     body.get("links"),
                     longOrNull(body.get("projectId"))));
@@ -301,7 +298,7 @@ public class TodoController {
             @BizParam(name = "token", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String token,
             HttpServletRequest request) {
         try {
-            String result = body == null ? null : str(body.get("result"));
+            String result = body == null ? null : StringUtil.toString(body.get("result"));
             return Result.success(todoItemService.complete(
                     requireUserId(request, token), id, result));
         } catch (IllegalArgumentException e) {
@@ -497,13 +494,13 @@ public class TodoController {
         try {
             String uid = requireUserId(request, token);
             todoProjectService.requireVisible(uid, id);
-            String path = str(body.get("path"));
+            String path = StringUtil.toString(body.get("path"));
             if (path == null || path.trim().isEmpty()) {
                 return Result.error(BaseStatusCode.PARAM_VALID_EXCEPTION, "path 不能为空");
             }
             boolean append = body.get("append") != null
                     && Boolean.parseBoolean(String.valueOf(body.get("append")));
-            String saved = todoSpaceService.write(id, path, str(body.get("content")), append);
+            String saved = todoSpaceService.write(id, path, StringUtil.toString(body.get("content")), append);
             Map<String, Object> out = new HashMap<>();
             out.put("path", saved);
             return Result.success(out);
@@ -523,7 +520,7 @@ public class TodoController {
         try {
             String uid = requireUserId(request, token);
             todoProjectService.requireVisible(uid, id);
-            String path = str(body.get("path"));
+            String path = StringUtil.toString(body.get("path"));
             if (path == null || path.trim().isEmpty()) {
                 return Result.error(BaseStatusCode.PARAM_VALID_EXCEPTION, "path 不能为空");
             }
