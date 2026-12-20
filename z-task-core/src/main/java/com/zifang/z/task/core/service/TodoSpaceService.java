@@ -1,6 +1,7 @@
 package com.zifang.z.task.core.service;
 
 import com.zifang.z.meta.api.annotation.BizMethod;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.task.core.config.TaskWorkspaceProperties;
 import jakarta.annotation.Resource;
 import org.apache.logging.log4j.LogManager;
@@ -119,7 +120,7 @@ public class TodoSpaceService {
     @BizMethod(name = "把相对路径收口到项目空间内；任何越界写法直接抛 IllegalArgumentException", module = "z-task", description = "把相对路径收口到项目空间内；任何越界写法直接抛 IllegalArgumentException。", operation = BizMethod.Operation.ACTION)
     public Path resolveSafe(Long projectId, String relPath) {
         Path root = resolveRoot(projectId);
-        String rel = relPath == null ? "" : relPath.trim().replace('\\', '/');
+        String rel = StringUtil.trimToEmpty(relPath).replace('\\', '/');
         if (rel.isEmpty() || ".".equals(rel)) {
             return root;
         }
@@ -331,7 +332,7 @@ public class TodoSpaceService {
      */
     @BizMethod(name = "按关键字检索：先匹配文件名，再匹配文本内容（单文件 ≤ #MAX_READ_BYTES）", module = "z-task", description = "按关键字检索：先匹配文件名，再匹配文本内容（单文件 ≤ #MAX_READ_BYTES）。", operation = BizMethod.Operation.QUERY)
     public List<Map<String, Object>> search(Long projectId, String keyword, int maxHits) {
-        String kw = keyword == null ? "" : keyword.trim().toLowerCase();
+        String kw = StringUtil.trimToEmpty(keyword).toLowerCase();
         List<Map<String, Object>> out = new ArrayList<>();
         if (kw.isEmpty()) {
             return out;
