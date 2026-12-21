@@ -128,10 +128,14 @@ export function throwUnauthorized() {
         } catch {
             /* 隐私模式下 localStorage 不可用 */
         }
-        try {
-            window.location.replace('/z-task/login')
-        } catch {
-            /* 跳转失败不阻塞抛错 */
+        // 只在 z-task 独立部署形态跳登录页；宿主内嵌（协作壳 TodoTab 等）没有
+        // /z-task 路由，硬跳只会落进宿主 404 —— 抛错让面板自己兜底提示。
+        if (window.location.pathname.startsWith('/z-task')) {
+            try {
+                window.location.replace('/z-task/login')
+            } catch {
+                /* 跳转失败不阻塞抛错 */
+            }
         }
     }
     throw {
