@@ -2,7 +2,7 @@
  * 任务表格组件
  *
  * §2 列表页三件套由基座 ListTable 一次到位（分页 + 过滤 + EmptyState），
- * 本仓不再手写 pagination={{...}}，避免各页分页参数口径分裂。
+ * 本仓不再手写 pagination={{..., showSizeChanger: true}}，避免各页分页参数口径分裂。
  */
 import {Button, Space, Tag} from 'antd'
 
