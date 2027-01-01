@@ -230,7 +230,7 @@ CREATE TABLE IF NOT EXISTS z_activity
 -- 列名与 id 值域**逐字保留**旧表 ⇒ 存量数据可用 INSERT...SELECT 直接搬迁,
 -- 父子事项的 parent_id、事项的 agent_session_id 等软引用全部继续有效。
 --
--- ⚠ 不并入 z_task_project / z_task_task 的原因见 _doc/001_arch/todo-migration-from-z-team.md:
+-- ⚠ 不并入 z_task_project / z_task_task 的原因见 _doc/001_arch/04-todo-migration-from-z-team.md:
 --   两者语义不等价 (todo 是字符串状态 + 父子树 + 成员共享 + 自定义看板列,
 --   task 是数字状态 + board/list 两级归置), 且 z_task_task 有活跃消费方
 --   (z-opc/z-opcs-bridge 撮合桥接), 并表会有损且会波及撮合链路。
